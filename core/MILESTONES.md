@@ -70,3 +70,7 @@
 - [决策] 摘要按单一核心问题组织：固定罚参数能否达到 $\mathcal{O}(\epsilon^{-3})$；LRALM 族的上下界作答并给出机制（对偶正则提供有效罚参数），再由「乘子更新是光滑强凹对偶目标上的非精确梯度上升步」这一机制引出 Nesterov 加速；不写成 Q1/Q2 设问句，删去未作答的「对偶正则能否有界」一问｜来源：本次对话｜影响：摘要（替换稿已给出，尚未写入 `main.tex`）
 - [决策] 「first」主张只落在乘子加速：Fast LRALM 是首个带加速乘子更新且对非凸问题有复杂度保证的 linearized ALM；不主张首个单循环 $\mathcal{O}(\epsilon^{-5/2})$，因为 MC-EGM 已是单循环 $\epsilon^{-5/2}$｜来源：本次对话｜影响：摘要、引言贡献段；投稿前需 novelty-check 补查
 - [决策] 摘要实验句只用已有数值事实：共同 oracle 预算下只有 Fast LRALM 在三个实例上 stationarity 与 feasibility 残差同时低于 $\epsilon$；实验节目前没有与理论对照的收束句｜来源：本次对话｜影响：摘要、§5
+
+## 2026-11-29
+
+- [决策] 全文口径统一与精简定稿（依据 `core/定位.md`）：摘要精简至约 210 词并对齐 `across constant center-update rules` 与 $\Theta(\epsilon^{-1})$ 对偶正则；(Q1) 与 §3 答案段统一为 `improve on`；Algorithm 1 展开为与 Algorithm 2 一致的可执行形式，全稿 9 处 `eq:splalm-updates` 迁移为 `Algorithm~\ref{alg:lralm}`；正文 13 处与附录 B 1 处引用定位号清理并合并未合并引用（附录 C 15 处保留）；§3.1 过渡段与 Definition 3.1、§4 Table 2、Step 2–3 过渡及 Remark 4.1 压缩，Remark 4.2 重组为三条；§5 补充 $\sigma_{\min}$ 对 Jacobian $J_{\mathcal{A}}(\mathbf{x})=\mathbf{B}$ 正则性的说明（纠正提升约束 LICQ 常数恒 $\ge 1$ 的误差）并放低目标值结论；Conclusion 按 MOSSP 风格重写为两段精简版；去掉 `main.tex` 的 `draft` 模式｜来源：本次全稿呼应与定稿会话｜影响：全文

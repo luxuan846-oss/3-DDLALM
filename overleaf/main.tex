@@ -7,7 +7,7 @@
 \newif\ifshowlinenumbers
 % Supplementary switch: \supptrue includes the proofs of Section 3
 % (Appendices on hard instances and upper bounds); \suppfalse omits them and
-% refers to the supplementary material instead.
+% refers to the supplementary material instead.  
 \newif\ifsupp \suppfalse % \supptrue
 \newcommand{\supploc}[1]{\ifsupp Appendix~\ref{#1}\else the supplementary material\fi}
 
@@ -84,46 +84,47 @@
 \makeatother
 
 % ----------------------------- front matter ---------------------------
-\newcommand{\papertitle}{Accelerated Linearized Augmented Lagrangian
-Method with a Fixed Penalty for Nonconvex Composite Optimization}
+\newcommand{\papertitle}{\blue{Dual-}Accelerated Linearized Augmented Lagrangian
+Method with a \blue{Constant} Penalty for Nonconvex Composite Optimization}
+% \newcommand{\papertitle}{Constant-Penalty Linearized Augmented Lagrangian
+% Methods for Nonconvex Composite Optimization: Tight Complexity and Dual Acceleration}
 \newcommand{\paperkeywords}{nonconvex composite optimization, augmented
-Lagrangian method, single-loop method, fixed penalty, dual regularization,
+Lagrangian method, single-loop method, constant penalty, dual regularization,
 lower complexity bound}
 \newcommand{\papermsc}{90C26, 90C30, 90C47, 90C60, 65K05, 49M37}
 \newcommand{\paperabstract}{%
-In this paper, we study single-loop linearized augmented Lagrangian methods
-(ALMs) for nonsmooth nonconvex composite optimization. Existing single-loop
-penalty and linearized ALM methods typically attain \(\mathcal O(\epsilon^{-3})\)
-complexity by scaling the penalty as \(\Theta(\epsilon^{-1})\), which inflates the
-primal smoothness modulus and shrinks the primal stepsize. Although a constant
-penalty avoids this growth, the achievable complexity of fixed-penalty
-single-loop methods remains largely unexplored. To address this gap, we study a
-family of linearized regularized ALMs (LRALM) with moving centers, where dual
-regularization raises the effective penalty without increasing the primal
-smoothness modulus. Matching upper and lower bounds show that, over constant
-center stepsizes, the best worst-case \(\epsilon\)-KKT complexity in this family
-is \(\Theta(\epsilon^{-4})\) for an effective penalty below order \(\epsilon^{-1}\),
-and \(\Theta(\epsilon^{-3})\) under a fixed penalty with \(\Theta(\epsilon^{-1})\)
-dual regularization. With a zero dual center in this regime, the multiplier
-update performs inexact gradient ascent on a smooth strongly concave dual
-objective. Motivated by this structure, we propose Fast LRALM, which updates the
-multipliers via inexact Nesterov accelerated gradient ascent. Using one
-first-order oracle call per iteration without inner solvers or dual projections,
-Fast LRALM achieves \(\mathcal O(\epsilon^{-5/2})\) complexity with a fixed
-penalty. To our knowledge, it is the first single-loop linearized ALM to attain
-this rate for nonconvex composite optimization without constraint
-qualifications, matching the optimal rate for smooth nonconvex-concave minimax
+We study single-loop linearized augmented Lagrangian methods (ALMs) for
+nonsmooth nonconvex composite optimization. Existing single-loop penalty methods
+and linearized ALMs typically attain \(\mathcal O(\epsilon^{-3})\) complexity
+for finding an \(\epsilon\)-KKT point by letting a penalty or regularization
+parameter grow as \(\epsilon\) decreases. Whether a single-loop linearized ALM
+can keep the penalty constant and still match or improve on this rate remains
+unclear. By introducing a regularized augmented Lagrangian and constructing a
+unified family of linearized regularized ALMs (LRALM) with moving centers, we
+establish tight complexity bounds across constant center-update rules:
+\(\Theta(\epsilon^{-4})\) when both the penalty and dual regularization are
+accuracy-independent, and \(\Theta(\epsilon^{-3})\) when a constant penalty is
+paired with \(\Theta(\epsilon^{-1})\) dual regularization. Even in the latter
+regime, slow dual tracking prevents faster rates within this family. To improve
+on this rate, we propose Fast LRALM, a single-loop method that exploits the
+smooth strongly concave dual objective under a constant penalty via a Nesterov
+extrapolation step on the multiplier update. Using one first-order oracle call
+per iteration, Fast LRALM attains \(\mathcal O(\epsilon^{-5/2})\) iteration
+complexity. To the best of our knowledge, it is the first ALM-based single-loop
+method with a constant penalty to attain this rate for nonconvex composite
+optimization, matching both the best-known complexity of multi-loop methods and
+the optimal game-stationarity complexity for smooth nonconvex-concave minimax
 problems.
 }
 
 \ifsiopt
-  \headers{Accelerated Linearized ALMs with a Fixed Penalty}{}
+  \headers{Dual-Accelerated Linearized ALM with a Constant Penalty}{}
   \title{{\papertitle}}
-  \author{Luxuan Li \and Chunfeng Cui \and Kangkang Deng \and Jiang Hu}
+  \author{Luxuan Li \and Kangkang Deng \and Jiang Hu \and Chunfeng Cui}
 \fi
 \ifmp
   \title{\papertitle}
-  \titlerunning{Accelerated linearized ALMs with a fixed penalty}
+  \titlerunning{Dual-accelerated linearized ALM with a constant penalty}
   \authorrunning{L. Li et al.}
   \author{Luxuan Li \and Chunfeng Cui \and Kangkang Deng \and Jiang Hu}
   \institute{}
@@ -132,21 +133,20 @@ problems.
 \ifarxiv
   \title{\papertitle}
   \providecommand{\email}[1]{\href{mailto:#1}{\texttt{#1}}}
-  \author{%
-  Luxuan Li\thanks{School of Mathematical Sciences, Beihang University,
+  \author{
+  Luxuan Li\thanks{School of Mathematical Sciences, Beihang University, 
   Beijing 100191, China; Faculty of Mathematics, University of Vienna,
-  A-1090 Vienna, Austria (\email{lil00@univie.ac.at}).}
-  \and
-  Chunfeng Cui\thanks{School of Mathematical Sciences and State Key
+   A-1090 Vienna, Austria (\email{lil00@univie.ac.at}).} 
+   \and 
+   Kangkang Deng\thanks{College of Science, National University of Defense
+   Technology, Changsha 410073, China (\email{freedeng1208@gmail.com}).}
+   \and
+   Jiang Hu\thanks{Yau Mathematical Sciences Center, Tsinghua University,
+   Beijing 100084, China (\email{jianghu@tsinghua.edu.cn}).}
+   \and
+   Chunfeng Cui\thanks{School of Mathematical Sciences and State Key
   Laboratory of Virtual Reality Technology and Systems, Beihang University,
-  Beijing 100191, China (\email{chunfengcui@buaa.edu.cn}).}
-  \and 
-  Kangkang Deng\thanks{College of Science, National University of Defense
-  Technology, Changsha 410073, China (\email{freedeng1208@gmail.com}).
-  Corresponding author.}
-  \and
-  Jiang Hu\thanks{Yau Mathematical Sciences Center, Tsinghua University,
-  Beijing 100084, China (\email{jianghu@tsinghua.edu.cn}).}
+   Beijing 100191, China (\email{chunfengcui@buaa.edu.cn}).}
   }
   \date{}
 \fi 

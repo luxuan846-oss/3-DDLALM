@@ -1,11 +1,11 @@
 # LRALM 项目状态
 
-更新日期：2026-11-24。**本文件是当前进度与待办的唯一入口。** 依据 11-21 02:36 的本地源码、`overleaf/main.log`、`memory/notes/project/CITATION_AUDIT.md`、`memory/notes/project/citation-candidates-20261121.md` 和 11-16 至 11-21 的对话记录整理。本次整理没有重新核对数学证明。上一版（10-16 至 11-17 的逐条记录，含 Fast LRALM 重构交接细节、10-26 加速与 Tikhonov 线结论表）见 commit `5c34731` 中的同名文件。
+更新日期：2026-11-29（全稿口径统一、精简与去草稿编译同步）。**本文件是当前进度与待办的唯一入口。** 依据 11-29 本地源码、`overleaf/main.log`、`core/定位.md` 及近期对话记录整理。本次整理没有重新核对数学证明。上一版（10-16 至 11-17 的逐条记录，含 Fast LRALM 重构交接细节、10-26 加速与 Tikhonov 线结论表）见 commit `5c34731` 中的同名文件。
 
 ## 1. 当前阶段与范围
 
-- **阶段**：完整初稿已成形（正文 4 节结果加附录 3 节，49 页）。剩下的工作是实验、引用修订、证明核查和叙事统一。
-- **标题**：*Accelerated Linearized Augmented Lagrangian Method with a Fixed Penalty for Nonconvex Composite Optimization*（`main.tex` 第 82–83 行）。
+- **阶段**：完整稿件与全稿口径精简已完成（正文 6 节在 `\suppfalse` 下编译为 33 页正式版 PDF）。剩下的工作主要是 Table 1 重做、剩余引用清理与证明核查。
+- **标题**：*Dual-Accelerated Linearized Augmented Lagrangian Method with a Constant Penalty for Nonconvex Composite Optimization*（`main.tex` 第 87–88 行）。
 - **主线**：(i) LRALM 族 $\mathcal{C}_\theta$ 的紧复杂度，由有效罚参数 $\rho+s$ 决定；(ii) 族外的 Fast LRALM，固定 $\rho$，对偶 Nesterov 外推，达到 $\mathcal{O}(\epsilon^{-5/2})$。
 - **投稿**：目标 Mathematical Programming（MP），备选 SIOPT。
 - **已关闭**：时变中心步长的下界推广；递增 $s_k$ 的补充上界（旧附录 D、E 已删，可由 `git show b69dee2:overleaf/sections/UpperBound.tex` 取回）；合并推论 `cor:effective-penalty`（已注释）。
@@ -27,13 +27,13 @@
 | §2 | `sections/Preliminaries.tex` | 问题类、reduced / regularized AL、`prop:curvature-smoothness` |
 | §3 | `sections/LRALMFamily.tex` | 族定义、`lem:effective-penalty`、两组上下界、困难实例 |
 | §4 | `sections/Acceleration.tex` | Fast LRALM 算法、分析框架、全部引理与主定理；路线图 `fig_roadmap_acceleration.tex` |
-| §5 | `sections/Experiments.tex` | **空**，只有 TODO |
-| §6 | `sections/Conclusion.tex` | 已按两组 $\Theta$ 结果改写 |
+| §5 | `sections/Experiments.tex` | 已写入 IllCondL1（$\sigma_{\min}\in\{10^{-2},10^{-3},10^{-4}\}$）实验、Jacobian 正则性说明与放低后的目标值解读 |
+| §6 | `sections/Conclusion.tex` | 已参照 MOSSP 风格重写为两段精简版 |
 | 附录 A | `appendix/ValueFunctions.tex` | 正则化势函数与值函数性质；前三个子节已注释 |
 | 附录 B | `appendix/LowerBoundConstructions.tex` | 下界归约、四个分支、两个下界定理的证明 |
-| 附录 C | `appendix/UpperBounds.tex` | 两个上界命题经 `lem:ub-reduction` 换算到 Li26 |
+| 附录 C | `appendix/UpperBounds.tex` | 两个上界命题经 `lem:ub-reduction` 换算到 Li26（保留 15 处定理定位引用） |
 
-- **编译**：11-23 生成 `main.pdf`，50 页，无错误、无未定义引用。
+- **编译**：11-29 去掉 `draft` 模式原地编译生成 `main.pdf`（`\suppfalse`，33 页），零报错、零未定义引用；`paper-lint.py` 仅提示 12 条表内简称/罗马数字/附录符号，括号挂引用、未引用公式与禁用措辞均为 0。
 - **版本**：11-23 提交 `55f0755` 并推送到 GitHub（含论文、实验、`MILESTONES.md`、引用审计）；Overleaf 远端为 `272032f`，与本地 `overleaf/` 的论文源码一致。88M 的 `novelty-check-20261122/` 和 ReasBook 子模块未提交。
 
 ## 4. 当前待办
@@ -78,6 +78,8 @@
 
 ### 4.3 实验（r6 已完成，结果已写入 §5.2）
 
+- **§5 措辞待写入（2026-11-29）**：按 Deng、Cui 意见修改 `Experiments.tex` 三处（第 31 行点明 (5.1) 属引言 robust regression 例子、说明三个 $\sigma_{\min}$ 的用意；第 45 行 Figure 5 与 Overall 句放低目标值语气）。定稿在 `~/Library/Application Support/Claude/side-session-notes/local_b0885a45-dd69-4449-9e11-f125b12044b0/sec5-draft-final.md`，老大确认后写入并编译；待核「$\sigma_{\min}$ 为 LICQ 常数」与 Sahin et al. 的 regularity 条件是否对应。
+
 - **两个实验**：实验一 IllCondL1（$\sigma_{\min}\in\{10^{-2},10^{-3},10^{-4}\}$，$\epsilon=10^{-5}$，15000 次调用），看加速优势随病态程度的变化；实验二 Waterbirds Group DRO（照搬 Zhang–Xu §6.2，$\epsilon=10^{-3}$，4000 次调用，正则中心放在初始点），看前期下降更快、最终值有竞争力。MNIST mNPC 太简单，已去掉。
 - **对比方法**：Smoothed GDA、Perturbed Smoothed GDA、iALM（Sahin et al. 2019 Alg. 1，$\beta_1=1$、$\sigma_1=10$，内层 Nesterov 动量 0.1）、Zhang–Xu Alg. 1。
 - **调参口径（MoSSP 式）**：每个关键参数从 4 个候选值中选，在第 1 个初始点上选参，再从 5 个初始点运行，报 mean ± std 与最小–最大带。$\alpha\in\{1/6,0.3,0.5,0.8\}$，不取 1；Fast LRALM 选出的 $\alpha$ 统一给两个 GDA 基线，附录另报基线各自最优 $\alpha$。不改数据、不挑种子、不删基线；合规的取舍只有选实例、正文横轴范围（Waterbirds 前 1000 次）和报告指标。
@@ -97,14 +99,30 @@
 
 ### 4.5 叙事与零散项
 
+- **Fast LRALM 紧性 Proposition 暂缓（11-28 老大定）**：导师要的弱版本，放在 `thm:b2-prime-complexity` 的 Remark 之后。陈述为在 `eq:b2-prime-stepsizes`、$s=c_s/\epsilon$ 下，Fast LRALM 在 `ex:plateau` 上从 $\mathbf{u}^0=\mathbf{0}$ 出发满足 $T_\epsilon\gt\frac{\Delta}{16\gamma c_\alpha}\sqrt{c_s/\tau}\,\epsilon^{-5/2}$，条件为 $\epsilon\le\min\{1/2,\sqrt{\Delta}/2,c_s/(4\tau)\}$ 且 $\epsilon^2\le\Delta/(16\gamma)$。证明已核对可行：$\mathcal{A}\equiv0$ 使对偶恒为零，$\eta=\gamma$ 时迭代与 $\mathrm{LRALM}_{\theta,\alpha,\beta}$ 一致，直接用 `lem:main-plateau` 后代入 $\alpha=c_\alpha/\sqrt{\kappa}$。Fast LRALM 没有 $T_\epsilon$ 记号，需要在陈述中注明按 `def:complexity-measure` 定义；附录不改时证明写在正文。表 1 中 Fast LRALM 的 $\Theta$ 要等这个命题写入后才能改。
+- **引言（11-29 现状，以磁盘为准；所有 agent 必读）**：卖点与引言口径见 `core/定位.md`。本条与 `定位.md` 同本节下方 11-24、11-25 的引言条目冲突时，以本条和 `定位.md` 为准。原交接 `memory/notes/project/intro-handoff-20261129.md` 留档。
+  - 小节顺序：`Motivating examples` → `Related work`（文献与缺口，到中心问题框止）→ `Main contributions`（中心问题之后的做法与结果）→ Organization / Notation。
+  - 动机段逐层：多循环（Kong–Monteiro 在 (P) 的 minimax 改写上已 $\epsilon^{-5/2}$）→ 单循环 $\epsilon^{-3}$ 靠参数增长 → 常数罚在线性约束下已实现（Zhang–Luo）→ (P) 非线性复合，常数罚方法需 LICQ 或精确 prox-linear，正交约束仍 $\epsilon^{-3}$ → 缺口 → 下界判断不了 $\epsilon^{-3}$ 能否改进 → 中心问题框（单循环、常数罚、越过 $\epsilon^{-3}$、问题 (P)）。
+  - Main contributions 首段：$\mathcal{L}$ 改写（已删 $\Phi$）→ nonconvex-linear 方法与一般光滑 NC-C 方法的 $\epsilon^{-4}$ / $\epsilon^{-3}$ → 共同局限（总有参数随精度变化）→ 正则的成功 → 引入 $\mathcal{P}_s$ 并作为一个族分析 → (Q1) 文字提问。老大已亲手改过 Q1 前文字。
+  - Q1 现措辞：With a constant penalty $\rho$, can a linearized ALM attain $O(\epsilon^{-3})$ complexity for Problem (P) without growing the dual regularization parameter $s$, and can growing $s$ alone improve on $O(\epsilon^{-3})$? 与 §3 答案段已统一为 `improve on`。
+  - Q2 答案段：证明新意（`a tailored Lyapunov construction`、原始跟踪误差、外推乘子无投影有界）；"first" 带四限定词。
+  - Algorithm 1（`alg:lralm`）位于 `LRALMFamily.tex` §3，已展开为与 Algorithm 2 一致的可执行形式，全稿 9 处 `eq:splalm-updates` 均迁移为 `Algorithm~\ref{alg:lralm}`；正文 13 处与附录 B 1 处引用定位号已清理并合并未合并引用。全稿已无 "fixed penalty"。
+  - 引言待办：(1) 表 1 重做，由 table1-redesign 子对话负责，先给删减清单与渲染稿，老大同意后写入；Fast LRALM 的 $\Theta$ 只有在 `Acceleration.tex` 已有紧性 Proposition 时才写。(2) 表 1、图 1 与中心问题框所在页未做渲染检查。(3) `pan2021efficient`、`he2024approximation` 的对偶正则机制未核原文。
+  - intro-5edits 的交接笔记：`side-session-notes/local_10b1cc25-c132-49d8-86d0-c77f67d58bca/handoff-intro-5edits.md`。
+- **摘要（11-29 已落盘）**：按 `core/定位.md` 精简至约 210 词写入 `main.tex`（对齐 `across constant center-update rules` 与 $\Theta(\epsilon^{-1})$ 对偶正则，删去无投影表述）。
+- **§3–§4 文献溯源与框架区别（11-29，待老大批准写入 `.tex`）**：定稿在 `~/Library/Application Support/Claude/side-session-notes/local_b0885a45-dd69-4449-9e11-f125b12044b0/draft-attribution-checked.md`（Gemini 起草、Claude 核对），来源对话为 Claude「§3–§4：分析技术与已有工作的区别」。11-29 01:12 磁盘核对结果如下。
+  - 未写入：§3 的 U1（乘子留在半径 $L_h$ 的球内，Li26 投影不起作用）、L1（沿用 Mah22 Thm 5.1；本文实例轨迹有界、残差不衰减，Mah22 靠发散）、L2（模 1 模态覆盖阈值以上全部 $\alpha$，Li26 对单个方法用慢收缩模态）、L5（as in Li26 §5.1）；§4 的 A3（外推系数 $1+\omega\gt 1$ 使凸组合界失效，乘子满足二阶递推）、A6+A4（势函数补引 LZS25、DS-GDA，并与 MC-EGM、AGP 的能量对照）、A1（`Acceleration.tex` 第 414 行仍写 "main difficulty specific to the single-loop analysis"，改为沿用 MC-EGM Thm 4.1）；Q1-a（§3 第 319 行改为对 (Q1) 第一问作否定回答）、Q1-b（§3 第 377 行改为 growing $s$ alone does not go beyond $\epsilon^{-3}$）。L3、L4、L6 已定不修改。
+  - 已落盘：R1（Remark (i) 多循环引用已含 `kong2021accelerated`、`ke2026efficient`、`pan2026optimal`）。
+  - 待老大定：(Q1) 第二问的问法是一般性的，定理只覆盖 $s=c_s/\epsilon$。二选一：正文第 377 行的回答限定在这条路径（当前稿），或由 Intro 会话把 (Q1) 收窄。
 - **§3.1（11-24 重写，蓝字）待定**：方法定位段按「图已标位置，正文只留引用与成员结论」压成一句（压缩版见 11-24 对话）；节首 "existing GDA methods" 改 "existing single-loop methods"（含线性化 ALM）。（已核实：`zheng2023universal` NeurIPS 2023 原文 Algorithm 1 p.4 与 Prop. 1 p.5 表明，DS-GDA 作用在无约束 $\mathcal{D}_\rho$ 上时与 (3.1) 逐行一致且满足 $0<\eta\le\gamma,0<\tau\le s$，是 $\mathcal{C}_\theta$ 中 $(\alpha,\beta)\in(0,1)^2$ 的严格成员，其 $r_2\ge 2L_y$ 对应 $s\le\rho/2$ 落入 $\Theta(\epsilon^{-4})$ 档位，可与其他方法同列。）
-- **卖点与引言（11-24 定）**：族内与加速的联系落在原始中心步长上限，族内 $\alpha\le B\epsilon$（radial 实例）对 Fast LRALM $\alpha=\Theta(\epsilon^{1/2})$（$\kappa^{-1/2}$ 收缩裕量）；不写「族内收缩率 $1-\kappa^{-1}$」。$\Theta(\epsilon^{-3})$ 上界只对 Proposition 3.2 的 $c_s$ 成立，引言需注明。中心步是包络上的非精确梯度步这一观点 Zhang–Xu (3.3) 已写，不作创新点。
+- **卖点与引言（11-24 定）**：族内与加速的联系落在原始中心步长上限，族内 $\alpha\le B\epsilon$（radial 实例）对 Fast LRALM $\alpha=\Theta(\epsilon^{1/2})$（$\kappa^{-1/2}$ 收缩裕量）；不写「族内收缩率 $1-\kappa^{-1}$」。$\Theta(\epsilon^{-3})$ 上界只对 Proposition 3.2 的 $c_s$ 成立，引言需注明。中心步是包络上的非精确梯度步这一观点 Zhang–Xu–So v2 式 (4.5)（及包络下降 (4.33)）已写，不作创新点。
 - **GPT Pro 审稿（11-24）未处理项**：Remark 3.2 限定为族内最佳最坏复杂度；§5 对两条 GDA 曲线重合的理论解释删去；p.4 两句（固定零对偶中心、已有同阶方法全依赖嵌套循环）；p.13「$f$ 有下界」改为 $F$；p.26 without convexity；Lemma 4.1 补 $\eta\le\gamma$。
 
-- 摘要、引言贡献段与新标题对齐：标题突出加速与固定罚参数，贡献段需同时交代族的两组 $\Theta$ 结果。**摘要（11-25）**：替换稿已定结构（固定罚核心问题 → 族给机制 → 机制引出 Nesterov → 「first」限于加速乘子更新 → 实验句），待老大确认后写入 `main.tex`；机制句「乘子更新是光滑强凹对偶目标上的非精确梯度上升步」需对照 §3、§4 核实；「first」投稿前用 novelty-check 补查。
+- 摘要、引言贡献段与新标题对齐：标题突出加速与固定罚参数，贡献段需同时交代族的两组 $\Theta$ 结果。**摘要（11-25）**：替换稿已定结构（固定罚核心问题 → 族给机制 → 机制引出 Nesterov → 「first」带四限定词，见 `core/定位.md` → 实验句），待老大确认后写入 `main.tex`；机制句「乘子更新是光滑强凹对偶目标上的非精确梯度上升步」需对照 §3、§4 核实。
 - §5 实验节缺与理论对照的收束句；lint 提示 12 处缩写首次出现无全称（LSALM、NR-LALM、CQ 等）。
 - 标签仍用旧名：`splalm` 出现在 `Acceleration.tex`、`LRALMFamily.tex` 与两个附录中（共 10 处）；`eq:x-weak-convexity-modulus` 名不副实。改名需同步全部引用。
 - LRALM 尚未做重名检索。
+- **定稿阶段再做，平时不提醒（11-28 老大定）**：核对 Codex 把 PZL26 的 $K=1$ 困难实例归约到 (P) 的四步论证，即 resisting-oracle 扩展、(A1)–(A4) 常数、oracle 模拟、$\epsilon$-KKT 蕴含 GS。四步都成立，才能把「$\epsilon^{-5/2}$ 对 (P) 阶最优」写成本文命题；在此之前只写 best known。依据见 `memory/notes/project/novelty-eps52-20261128.md` 第 1 节「下界」。
 - `xie2021proximal`（Intro 第 64 行）的 proximal 项作用在原始变量上，引用措辞需与原文一致。
 - 附录 A 前三个子节已注释，确认是否删除或恢复。
 

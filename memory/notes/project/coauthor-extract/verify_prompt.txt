@@ -1,0 +1,11 @@
+You are an independent fact-checker. Inputs: (1) an extraction note __MD__ written by another model about a paper; (2) the full paper text __TXT__ (plain text from the arXiv PDF; math symbols may be garbled and lines broken). Read the ENTIRE paper text and the entire note.
+
+For EVERY bullet in the note that contains "**引句**" (and every entry under "可借鉴句式"), check:
+ Q: the quoted English text appears in the paper body (ignore line breaks, hyphenation and garbled math symbols; any changed, added or merged words count as a failure; a quote stitched from two distant places counts as a failure);
+ L: the stated txt line number is within 5 lines of where the quote starts;
+ N: the stated section, lemma, theorem, assumption or equation number matches the paper at that place;
+ C: the one-sentence 结论 is supported by the quote and its surrounding text (no overstatement, no claim the text does not make).
+
+Output Markdown, in Chinese, starting with "# 核对 __ID__". First a summary line: total items, PASS count, FAIL count. Then one line per item: `[part-index] PASS` or `[part-index] FAIL(Q/L/N/C) 原因; 正确位置或原文：...`. For FAIL items give the correct line number and the verbatim correct text where it exists. Do not rewrite PASS items.
+
+Execution: one-shot, non-interactive. Do not write a plan, do not ask for confirmation, do not modify any file except __OUT__. Write the full result to __OUT__ and also return it as your reply.

@@ -11,6 +11,7 @@
 - [LZS25] Li, Zhu, So, *Nonsmooth nonconvex–nonconcave minimax optimization: Primal–dual balancing and iteration complexity analysis*, Math. Program. 214:591–641 (2025)（Zotero `EXFIU3P8`，2026-11-19 读 §4、§5、App. A–B；行号指 `zotero_md/minmax/root/11_EXFIU3P8_Q8PGXF4W.md`）
 - [PZL26] Pan, Zheng, Li, *Optimal Deterministic First-Order Oracle Complexity for Nonconvex-Concave Minimax Optimization*, arXiv:2609.14235v2（Zotero `BGBUCRWE`，2026-11-19 读 §1、§3、§6、§9；行号指 `zotero_md/minmax/Smooth_NC-SC/05_BGBUCRWE_CD4FXTQ6.md`）
 - [Li26] 补读 2026-11-19：§3–§5、Remarks、App. A（行号指 `zotero_md/minmax/Smooth_NC-SC/07_8MZKMW3B_ND299347.md`）
+- 合作者邓康康、胡江的 8 篇（2026-11-27 Gemini 全文精读、两轮核对；行号指 `memory/literature/coauthors/{deng,hu}/<arXiv>.txt`）：邓康康 2608.19847（NR-LALM）、2510.16827（ALM 综述）、1911.09900（MIALM）、2510.18617（ARADMM，与胡江合著）；胡江 2404.05121（ManIAL，与邓康康合著）、2510.22065（sm-MGDA）、2303.05410（projected SSN）、2610.07750（PLADOS）。分析见 `memory/notes/project/coauthor-writing-patterns-20261127.md`
 
 ## 引言与贡献
 
@@ -248,6 +249,58 @@
 | the overall iteration complexity … is determined by the slower of the primal and dual updates | [LZS25] L2133–2135 |
 
 用词统计：[LZS25] 用 "crucial" 8 次、"Recall that" 9 次、"The proof is complete" 8 次；[PZL26] 不用 "Note that / Recall / Therefore"，用 "Thus" 40 次、"Consequently" 20 次；三篇均不用 "clearly / obviously"。
+
+## 合作者邓康康、胡江的写法（2026-11-27 补充）
+
+两人共性：中心问题放在 Section 1 主体、Related work 之前；胡江参与的复杂度论文用独立成段的直接问句，邓康康的 2608.19847 借已有公开问题用 "We ask whether" 发问。出处中的数字为 arXiv 号。
+
+### 中心问题与正面回答
+
+| 表达或结构 | 出处 |
+|---|---|
+| This naturally raises the following question: …（独立成段的问句）/ We answer this question affirmatively, giving … | 2404.05121 L45、L49 |
+| Therefore, in this paper we will investigate the following natural question: | 2510.22065 L99 |
+| This raises the question: … / To the best of our knowledge, … | 2610.07750 L63、L67 |
+| A fundamental question arises: Can we …? This question motivates our study. | 2510.18617 L102 |
+| Alacaoglu and Wright [1] asked whether … We ask whether this perturbation can be controlled … while retaining complexity guarantees | 2608.19847 L66–68 |
+| We give an affirmative answer, within the linearized augmented Lagrangian framework, to the open question raised by Alacaoglu and Wright [1] | 2608.19847 L87 |
+
+### 参数口径与权衡
+
+| 表达或结构 | 出处 |
+|---|---|
+| They are sufficient analytical conditions rather than a parameter-selection rule. | 2608.19847 L284 |
+| "Parameter-free" means that constraint-related stepsizes or parameters have explicit values and require no tuning;（表注界定术语口径） | 2610.07750 L128 |
+| These two complexity results arise under different algorithmic settings and analysis frameworks.（表注；对偶 Tikhonov 正则取 $\mu = O(\epsilon)$ 换取 $O(\epsilon^{-3})$） | 2510.22065 L175–177 |
+| … at the expense of losing the asymptotic stationarity of the iterate sequence | 2510.22065 L133 |
+| To achieve a favorable overall complexity outcome with a lower order, it is essential to employ a subroutine whose complexity result exhibits a low-order dependence on the smoothness parameter … | 2404.05121 L1019 |
+| Through careful and adaptive coordination of the stepsize and penalty parameter, we establish … | 2510.18617 L116 |
+| Notably, this analysis does not require a constraint qualification or uniqueness of Lagrange multipliers. | 2510.16827 L2697 |
+
+### 沿用已有技术与本文区别
+
+| 表达或结构 | 出处 |
+|---|---|
+| The key distinction from (3.10) lies in the update strategy for … | 2404.05121 L481 |
+| This algorithmic framework is adapted from [31, 32, 17] for … | 1911.09900 L88 |
+| To achieve this goal, we first extend the analysis of [51] to handle … | 2510.22065 L424 |
+| Following the analysis in [51], we separate our proof into several parts: | 2510.22065 L1567 |
+| The proof proceeds along the lines of [50, Lemma 2.1]. | 2510.22065 L1401 |
+| The polar derivative is standard (Gawlik & Leok, 2017). We use its normal-fiber structure to obtain … | 2610.07750 L869 |
+| This type of strategy has been employed in prior work (e.g., [39]) to mitigate the reliance on precise problem constants. | 2510.18617 L1299 |
+
+### 证明过渡与收尾
+
+| 表达或结构 | 出处 |
+|---|---|
+| To absorb this term into the primal decrease, we next bound the multiplier increment by the two most recent primal steps. | 2608.19847 L417 |
+| To accommodate this dependence, we retain … and define the following Lyapunov function: | 2608.19847 L563 |
+| Before bounding …, we first give a uniform upper bound of the dual variable … | 2404.05121 L705 |
+| Thanks to the careful choice of the penalty parameter and step size, we establish the following key lemma, which ensures that … | 2510.18617 L356 |
+| We bound these terms in their displayed order, keeping every absorption coefficient explicit. | 2610.07750 L1418 |
+| It remains to justify that every estimate above is applied … | 2610.07750 L1317 |
+| For the sake of completeness, we give a proof as follows. | 1911.09900 L420 |
+| A simple and self-contained proof of the theorem is provided in Appendix A.1. | 2510.16827 L687 |
 
 ## 内部引用句式轮换（替代连续 `By Lemma ...` 与句末括号引用）
 

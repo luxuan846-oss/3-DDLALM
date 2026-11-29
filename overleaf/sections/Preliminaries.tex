@@ -96,21 +96,22 @@ and an exact proximal oracle
     \operatorname{prox}_{t h}(\bv),
     \qquad t>0.
 \]
-Each call to either oracle counts as one oracle evaluation.
+Each call to either oracle counts as one oracle evaluation. 
 \end{definition}
 
-\subsection{\texorpdfstring{Regularized augmented Lagrangian for Problem~\eqref{prob:main}}{Regularized augmented Lagrangian for Problem (P)}}
+\subsection{\texorpdfstring{Regularized augmented Lagrangian for Problem~\eqref{prob:main}}{Regularized augmented Lagrangian for Problem (P)}} 
 \label{subsec:regularized-al}
-For \(\rho>0\), the augmented Lagrangian of Problem~\eqref{prob:main} is
+For \(\rho>0\), the augmented Lagrangian of Problem~\eqref{prob:main}
+\blue{with multiplier \(\blmbd\in\RR^m\)} is
 \(\calL_\rho(\bx,\by,\blmbd):=f(\bx)+h(\by)+\langle\blmbd,\calA(\bx)-\by\rangle+\frac{\rho}{2}\|\calA(\bx)-\by\|^2\).
 Eliminating \(\by\) yields the reduced augmented
-Lagrangian~\cite{rockafellar1976augmented}, 
+Lagrangian~\cite{rockafellar1976augmented,dhingra2019proximal},
 \begin{equation}
     \calD_\rho(\bx,\blmbd)
     :=\min_{\by\in\RR^m}\calL_\rho(\bx,\by,\blmbd),
     \label{eq:reduced-al}
 \end{equation}
-with unique minimizer and associated multiplier
+with unique minimizer and \blue{updated multiplier}
 \begin{equation}
     \by(\bx,\blmbd):=\prox_{h/\rho}\Bigl(\calA(\bx)+\frac{\blmbd}{\rho}\Bigr),
     \qquad
@@ -167,12 +168,8 @@ so any \(\epsilon\)-GS point
 side is at most \(\epsilon\), directly gives an \(\epsilon\)-KKT point
 \((\bx,\by(\bx,\blmbd),\bq(\bx,\blmbd))\) of Problem~\eqref{prob:main}. 
 
-In this view, a gradient-type linearized
-ALM replaces the
-exact \(\bx\)-minimization of classical
-ALM~\cite{hestenes1969multiplier,powell1969method,rockafellar1973multiplier}
-by one gradient step and becomes alternating GDA on
-\(\calD_\rho\),
+In this view, linearized ALM replaces exact \(\bx\)-minimization by one
+gradient step and becomes alternating GDA on \(\calD_\rho\),
 \begin{equation}
 \left\{
 \begin{aligned} 
@@ -197,7 +194,10 @@ regularized augmented Lagrangian for Problem~\eqref{prob:main},
     -\frac{1}{2s}\|\blmbd-\bmu\|^2,
     \label{eq:potential}
 \end{equation}
-where \(\gamma,s>0\) and \((\bz,\bmu)\in\RR^n\times\RR^m\). Set \(L_{\calD,\bx}:=L_f+L_{\calA}L_h+\rho G_{\calA}^{2}\),
+where \(\gamma,s>0\) and \((\bz,\bmu)\in\RR^n\times\RR^m\) \blue{are centers.
+To stabilize the updates via strong convexity-strong concavity, our single-loop
+algorithms alternate one primal-dual step on \(\mathcal P_s\) with center
+updates for \((\bz,\bmu)\).} Set \(L_{\calD,\bx}:=L_f+L_{\calA}L_h+\rho G_{\calA}^{2}\),
 \(\mu_\gamma:=\gamma^{-1}-L_{\calD,\bx}\),
 \(L_x:=\gamma^{-1}+L_{\calD,\bx}\), and \(L_\lambda:=\rho^{-1}+s^{-1}\).
 The next proposition records the curvature, block-Lipschitz smoothness, and
