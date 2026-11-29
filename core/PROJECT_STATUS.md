@@ -92,7 +92,7 @@
 
 ### 4.4 证明核查
 
-1. **附录 B**：11-20 之后大幅重写（约 1800 行改动），重写后没有独立核查记录。重点核对四个分支的覆盖、零初值、实例的问题类成员关系和统一常数。
+1. **附录 B**：11-27 完成结构核查（只读）：四个分支覆盖 $[0,1]^2$，问题类成员关系与 $\mathcal{S}_0$ 论证齐全，$c_1$ 与 $c_2$ 只依赖 $(\gamma,\eta,\tau,\Delta)$，没有缺失标签。逐行代数未验算，由老大核对。表述小问题、rotation 分支改用非零初值的取舍和待决事项见 `core/handoff/appB-lowerbound.md`。
 2. **附录 C**：`lem:ub-reduction` 到 Li26 v2 §4.2 (4.19)–(4.23) 的常数换算尚未逐行核对。
 3. **第 4 节**：乘子有界性改用 Lyapunov 证明后，未见用户复核记录。
 4. **Fast LRALM 初值推广到 $\mathcal{S}_0(\mathbf{C})$（11-24 已通过 Codex 复核）**：`memory/notes/codex-review-init-patch-20261124.md`（`gpt-6.2-astra` high）确认 A/B/D 全 PASS，Lemmas 4.1–4.6、Theorem 4.1、附录依赖与 L909 同口径分离均成立；C 仅查出 Remark 4.1 L167 恢复经典 linearized ALM 缺少 $\mathbf{z}^0=\mathbf{x}^0$，已当场补齐。
@@ -100,7 +100,7 @@
 ### 4.5 叙事与零散项
 
 - **Fast LRALM 紧性 Proposition 暂缓（11-28 老大定）**：导师要的弱版本，放在 `thm:b2-prime-complexity` 的 Remark 之后。陈述为在 `eq:b2-prime-stepsizes`、$s=c_s/\epsilon$ 下，Fast LRALM 在 `ex:plateau` 上从 $\mathbf{u}^0=\mathbf{0}$ 出发满足 $T_\epsilon\gt\frac{\Delta}{16\gamma c_\alpha}\sqrt{c_s/\tau}\,\epsilon^{-5/2}$，条件为 $\epsilon\le\min\{1/2,\sqrt{\Delta}/2,c_s/(4\tau)\}$ 且 $\epsilon^2\le\Delta/(16\gamma)$。证明已核对可行：$\mathcal{A}\equiv0$ 使对偶恒为零，$\eta=\gamma$ 时迭代与 $\mathrm{LRALM}_{\theta,\alpha,\beta}$ 一致，直接用 `lem:main-plateau` 后代入 $\alpha=c_\alpha/\sqrt{\kappa}$。Fast LRALM 没有 $T_\epsilon$ 记号，需要在陈述中注明按 `def:complexity-measure` 定义；附录不改时证明写在正文。表 1 中 Fast LRALM 的 $\Theta$ 要等这个命题写入后才能改。
-- **引言（11-29 现状，以磁盘为准；所有 agent 必读）**：卖点与引言口径见 `core/定位.md`。本条与 `定位.md` 同本节下方 11-24、11-25 的引言条目冲突时，以本条和 `定位.md` 为准。原交接 `memory/notes/project/intro-handoff-20261129.md` 留档。
+- **引言（11-29 现状，以磁盘为准；所有 agent 必读）**：卖点与引言口径见 `core/定位.md`。本条与 `定位.md` 同本节下方 11-24、11-25 的引言条目冲突时，以本条和 `定位.md` 为准。未完成项见 `core/handoff/intro.md`。
   - 小节顺序：`Motivating examples` → `Related work`（文献与缺口，到中心问题框止）→ `Main contributions`（中心问题之后的做法与结果）→ Organization / Notation。
   - 动机段逐层：多循环（Kong–Monteiro 在 (P) 的 minimax 改写上已 $\epsilon^{-5/2}$）→ 单循环 $\epsilon^{-3}$ 靠参数增长 → 常数罚在线性约束下已实现（Zhang–Luo）→ (P) 非线性复合，常数罚方法需 LICQ 或精确 prox-linear，正交约束仍 $\epsilon^{-3}$ → 缺口 → 下界判断不了 $\epsilon^{-3}$ 能否改进 → 中心问题框（单循环、常数罚、越过 $\epsilon^{-3}$、问题 (P)）。
   - Main contributions 首段：$\mathcal{L}$ 改写（已删 $\Phi$）→ nonconvex-linear 方法与一般光滑 NC-C 方法的 $\epsilon^{-4}$ / $\epsilon^{-3}$ → 共同局限（总有参数随精度变化）→ 正则的成功 → 引入 $\mathcal{P}_s$ 并作为一个族分析 → (Q1) 文字提问。老大已亲手改过 Q1 前文字。

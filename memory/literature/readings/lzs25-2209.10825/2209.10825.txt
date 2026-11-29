@@ -1,0 +1,3590 @@
+Nonsmooth Nonconvex-Nonconcave Minimax Optimization:
+Primal-Dual Balancing and Iteration Complexity Analysis*
+
+arXiv:2209.10825v4 [math.OC] 15 Jan 2025
+
+Jiajin Li†
+
+Linglingzhi Zhu‡
+
+Anthony Man-Cho So§
+
+January 17, 2025
+
+Abstract
+Nonconvex-nonconcave minimax optimization has gained widespread interest over the last
+decade. However, most existing works focus on variants of gradient descent-ascent (GDA)
+algorithms, which are only applicable to smooth nonconvex-concave settings. To address this
+limitation, we propose a novel algorithm named smoothed proximal linear descent-ascent
+(smoothed PLDA), which can effectively handle a broad range of structured nonsmooth
+nonconvex-nonconcave minimax problems. Specifically, we consider the setting where the
+primal function has a nonsmooth composite structure and the dual problem possesses the
+Kurdyka-Łojasiewicz (KŁ) property with exponent θ ∈ [0, 1). We introduce a novel convergence
+analysis framework for smoothed PLDA, the key components of which are our newly developed nonsmooth primal error bound and dual error bound. Using this framework, we show
+that smoothed PLDA can find both ϵ-game-stationary points and ϵ-optimization-stationary
+points of the problems of interest in O(ϵ−2 max{2θ,1} ) iterations. Furthermore, when θ ∈ [0, 12 ],
+smoothed PLDA achieves the optimal iteration complexity of O(ϵ−2 ). To further demonstrate
+the effectiveness and wide applicability of our analysis framework, we show that certain maxstructured problem possesses the KŁ property with exponent θ = 0 under mild assumptions.
+As a by-product, we establish algorithm-independent quantitative relationships among various
+stationarity concepts, which may be of independent interest.
+
+Keywords: Nonconvex-Nonconcave Minimax Optimization, Proximal Linear Scheme, Nonsmooth Composite Structure, Perturbation Analysis, Kurdyka-Łojasiewicz Property
+
+1
+
+Introduction
+
+In this paper, we aim to solve the following minimax problem:
+min max F ( x, y).
+x ∈X y∈Y
+
+(P)
+
+* J. Li is supported by the University of British Columbia Start-Up Grant GR032687. A. M.-C. So is supported in part
+
+by the Hong Kong Research Grants Council (RGC) General Research Fund (GRF) project CUHK 14204823.
+† Sauder School of Business, University of British Columbia, Vancouver, BC, Canada. jiajin.li@sauder.ubc.ca
+‡ H. Milton Stewart School of Industrial and Systems Engineering, Georgia Institute of Technology, Atlanta, Georgia,
+USA. llzzhu@gatech.edu
+§ Department of Systems Engineering and Engineering Management, The Chinese University of Hong Kong, Shatin,
+NT, Hong Kong. manchoso@se.cuhk.edu.hk
+
+1
+
+Here, F : Rn × Rd → R can be both nonconvex with respect to x and nonconcave with respect
+to y, X ⊆ Rn is a nonempty closed convex set, and Y ⊆ Rd is a nonempty compact convex
+set. This problem has a wide range of applications in machine learning and operations research.
+Examples include learning with non-decomposable loss [Shalev-Shwartz and Wexler, 2016, Zhang
+and Zhou, 2018], training generative adversarial networks [Arjovsky et al., 2017, Goodfellow et al.,
+2020], adversarial training [Madry et al., 2018, Sinha et al., 2018], and (distributionally) robust
+optimization (DRO) [Bertsimas et al., 2011, Rahimian and Mehrotra, 2022].
+When F is a smooth function, a natural and intuitive approach for solving (P) is gradient
+descent-ascent (GDA), which involves performing gradient descent on the primal variable x and
+gradient ascent on the dual variable y in each iteration. For nonconvex-strongly concave problems,
+GDA can find an ϵ-stationary point with an iteration complexity of O(ϵ−2 ) [Lin et al., 2020a]. This
+matches the lower bound for solving (P) using a first-order oracle, as shown in [Carmon et al.,
+2020, Li et al., 2021, Zhang et al., 2021]. However, when F ( x, ·) is not strongly concave for some
+x ∈ X , GDA may encounter oscillations, even for bilinear problems. To overcome this challenge,
+various techniques utilizing diminishing step sizes have been proposed to guarantee convergence.
+Nevertheless, these techniques can only achieve a suboptimal complexity of O(ϵ−6 ) at best [Jin
+et al., 2020, Lin et al., 2020a, Lu et al., 2020]. To achieve a lower iteration complexity, the works [Xu
+et al., 2023, Zhang et al., 2020] introduce a smoothing technique to stabilize the iterates. As a result,
+the complexity is improved to O(ϵ−4 ) for general nonconvex-concave problems. Moreover, the
+works [Yang et al., 2022, Zhang et al., 2020] achieve the “optimal” iteration complexity of O(ϵ−2 )
+for dual functions that either take a pointwise-maximum form or possess the Polyak-Łojasiewicz
+(PŁ) property [Polyak, 1963].1 On another front, multi-loop-type algorithms have been developed
+to achieve a lower iteration complexity for general nonconvex-concave problems [Nouiehed et al.,
+2019, Thekumparampil et al., 2019, Yang et al., 2020, Ostrovskii et al., 2021]. Among these, the
+two triple-loop algorithms in [Lin et al., 2020b, Ostrovskii et al., 2021] have the lowest iteration
+complexity of O(ϵ−2.5 ).
+If we take one step into the nonsmooth world with (P) possessing a separable nonsmooth
+structure, i.e., its objective function consists of a smooth term and a separable nonsmooth term
+whose proximal mapping can be readily computed, then the analytic and algorithmic framework
+from the purely smooth case can be easily adapted. Specifically, a class of (accelerated) proximalGDA type algorithms have been proposed, where the gradient step is substituted by the proximal
+gradient step [Barazandeh and Razaviyayn, 2020, Boţ and Böhm, 2023, Chen et al., 2021, Huang
+et al., 2021]. By utilizing the gradient Lipschitz continuity condition of the smooth term, these
+algorithms can be shown to achieve the same iteration complexity as those for the smooth case.
+As we can see, most existing algorithms can only handle the almost smooth case, which refers
+to scenarios where at least some gradient information is obtainable, such as in purely smooth or
+separable nonsmooth problems. By contrast, the general nonsmooth problem has received relatively
+little attention in the minimax literature. Only recently have two algorithms, namely the proximally
+guided stochastic subgradient method [Rafique et al., 2022] and two-timescale GDA [Lin et al., 2024],
+been proposed to tackle general nonsmooth weakly convex-concave problems. Unfortunately, these
+methods suffer from the high iteration complexities of O(ϵ−6 ) and O(ϵ−8 ), respectively, since they
+only use subgradient information and neglect problem-specific structures. Thus, a natural question
+1As far as we know, the lowest complexity required for finding approximate stationary points of nonconvex-PŁ
+minimax/pointwise maximum problems remains an open question. Nevertheless, as we mentioned, for smooth
+nonconvex-strongly concave problems, the O(ϵ−2 ) complexity is already optimal.
+
+2
+
+arises: Q1: Are there structured nonsmooth nonconvex-concave problems whose ϵ-stationary
+points can be found with an iteration complexity of O(ϵ−4 ), just like smooth nonconvex-concave
+problems? Taking a step further, we would like to pose a more challenging and intriguing question:
+Q2: Can we identify general regularity conditions to achieve the “optimal” rate of O(ϵ−2 ) for
+nonsmooth nonconvex-nonconcave problems?
+
+1.1
+
+Main Contributions
+
+This paper provides affirmative answers to both questions Q1 and Q2 for a particular class of
+nonsmooth nonconvex-nonconcave problems. We focus on a primal function that has the composite
+structure F (·, y) := hy ◦ cy for each y ∈ Y , where hy is convex, Lipschitz continuous, and possibly
+nonsmooth; cy is continuously differentiable with a Lipschitz continuous Jacobian mapping; and
+the dual function is continuously differentiable and gradient Lipschitz continuous on X × Y .
+Additionally, we assume that either the dual function is concave or the dual problem possesses the
+KŁ property with exponent θ ∈ [0, 1). As concavity alone cannot guarantee the KŁ property [Bolte
+et al., 2010], we deal with the concave case separately.
+To start, we introduce a new algorithm called smoothed proximal linear descent-ascent (smoothed
+PLDA), which builds on the smoothed GDA algorithm [Zhang et al., 2020]. Unlike its predecessor,
+smoothed PLDA is extended to handle nonsmooth composite nonconvex-nonconcave problems.
+To achieve this, we leverage the proximal linear scheme to effectively manage the nonsmooth
+composite structure of the primal function. This scheme has been extensively studied in recent literature [Nesterov, 2007, Cartis et al., 2011, Hu et al., 2016, Lewis and Wright, 2016, Drusvyatskiy and
+Lewis, 2018, Drusvyatskiy and Paquette, 2019, Hu et al., 2023], though its application to minimax
+optimization has not been explored.
+Although the algorithmic extension may seem intuitive and straightforward, it introduces
+notable challenges in the convergence analysis. These challenges arise primarily from the lack of
+gradient Lipschitz continuity of the primal function and the nonconcavity of the dual function. To
+address these challenges, we first establish a tight Lipschitz-type primal error bound property of the
+proximal linear scheme, which holds even without the gradient Lipschitz continuity condition (see
+Proposition 5.2). This error bound is new and plays a crucial role in demonstrating the sufficient
+decrease property of the designed Lyapunov function. The sufficient decrease property serves as a
+starting point to ensure the global convergence of smoothed PLDA.
+Next, we observe that the nonconcavity of the dual function poses a fundamental challenge in
+achieving a favorable tradeoff between the decrease in the primal and the increase in the dual. This
+challenge arises from the absence of inherent dominance between the primal and dual functions,
+making it difficult to find an optimal balance between the primal and dual updates. As it turns
+out, the primal-dual tradeoff directly impacts the convergence rate. To quantify this tradeoff, we
+introduce a new dual error bound property based on the KŁ exponent of the dual problem (see
+Proposition 5.3). This is a notable departure from the usual approach of utilizing the KŁ exponent
+in pure primal nonconvex optimization [Li and Pong, 2018, Attouch et al., 2013].
+The aforementioned primal and dual error bounds lie at the core of our convergence analysis
+framework. Our main result is that, when the dual problem possesses the KŁ property with
+exponent θ ∈ [0, 1), smoothed PLDA can find both ϵ-game-stationary points and ϵ-optimizationstationary points of the nonsmooth composite nonconvex-nonconcave problems introduced earlier
+in O(ϵ−2 max{2θ,1} ) iterations. For concave functions, smoothed PLDA attains the same iteration
+complexity of O(ϵ−4 ) as the smoothed GDA in [Zhang et al., 2020]. Therefore, we address Q1
+3
+
+Table 1: Comparison of the iteration complexities of smoothed PLDA and other related methods
+under different settings for solving minx∈X maxy∈Y F ( x, y).
+Primal Func.
+
+Dual Func./Prob.
+
+Iter. Compl.
+
+Add. Asm.
+
+X = Rn
+
+Two-timescale GDA [Lin et al., 2020a]
+
+L-smooth
+
+concave
+
+O(ϵ−6 )
+
+Smoothed GDA [Zhang et al., 2020]
+
+L-smooth
+
+concave
+
+O(ϵ−4 )
+
+—
+
+PG-SMD [Rafique et al., 2022]
+
+weakly convex
+
+concave
+
+O(ϵ−6 )
+
+X bounded
+
+Smoothed PLDA
+
+nonsmooth composite
+
+concave
+
+O(ϵ−4 )
+
+—
+
+GDA [Lin et al., 2020a]
+
+L-smooth
+
+strongly concave
+
+O(ϵ−2 )
+
+X = Rn
+
+Smoothed GDA [Yang et al., 2022]
+
+L-smooth
+
+PŁ
+
+O(ϵ−2 )
+
+Y = Rd
+
+Smoothed PLDA
+
+nonsmooth composite
+
+KŁ with exponent θ
+
+O(ϵ−2 max{2θ,1} )
+
+X bounded
+
+by extending smoothed GDA to a nonsmooth nonconvex-nonconcave setting while preserving at
+least the same iteration complexity. Table 1 presents a summary of the iteration complexities of
+smoothed PLDA and other related methods in various scenarios. Using our analysis framework,
+we further show that when the KŁ exponent of the dual problem lies between 0 and 12 , smoothed
+PLDA achieves the “optimal” iteration complexity of O(ϵ−2 ), thus addressing Q2.
+Interestingly, our analysis framework also reveals a phase transition phenomenon: The iteration
+complexity depends on the slower of the primal and dual variable updates, which can be characterized by the dual error bound. Specifically, when θ ∈ [0, 12 ], the dual update is faster than the
+primal update, which causes the primal update to dominate the optimization process. However,
+since the primal update involves solving a strongly convex problem, we cannot achieve an iteration
+complexity better than O(ϵ−2 ), which is optimal for nonconvex-strongly concave problems. By
+contrast, when θ ∈ ( 12 , 1), the dual update dominates, and the iteration complexity explicitly
+depends on the KŁ exponent θ, i.e., O(ϵ−4θ ).
+To further demonstrate the wide applicability and effectiveness of our analysis framework, we
+apply it to problems with a linear dual function and polytopal constraints on y. An important
+example is the max-structured problem, which takes the form
+min max Gi ( x ).
+x ∈X i ∈[d]
+
+(1)
+
+Here, Gi : Rn → R, where i ∈ [d], is a nonconvex function with the composite structure mentioned
+earlier. Such a problem arises frequently in machine learning applications, including distributionally robust optimization (DRO) [Blanchet et al., 2019a, Shafieezadeh-Abadeh et al., 2019, Gao
+et al., 2024], adversarial training [Madry et al., 2018], fairness training [Mohri et al., 2019, Nouiehed
+et al., 2019], and distribution-agnostic meta-learning [Collins et al., 2020]. Under some regularity
+conditions, we show that problem (1) possesses the KŁ property with exponent θ = 0.
+Finally, the new dual error bound enables us to establish algorithm-independent quantitative
+relationships among different stationarity concepts (see Theorem 7.1). The relationships are obtained as a by-product of our analysis and extend the scope of previous results in [Jin et al., 2020,
+Razaviyayn et al., 2020, Daskalakis et al., 2021] to a wider range of settings. Furthermore, they
+hold great promise for demystifying various notions of stationarity in the context of minimax
+optimization.
+
+4
+
+Structure of the paper The paper is organized as follows. In Section 2, we provide several
+representative applications to demonstrate not only the prevalence of problem (P) when the primal
+function F has the composite structure mentioned earlier but also the versatility of our proposed
+smoothed PLDA. In Section 3, we introduce the problem setup and key concepts used throughout
+the paper. We then present our proposed algorithm and a new convergence analysis framework for
+studying it in Sections 4 and 5, respectively. In Section 6, we verify that the max-structured problem
+(1) possesses the KŁ property with exponent θ = 0. In Section 7, we clarify the relationships among
+various stationarity concepts, both conceptually and quantitatively. Finally, we end with some
+closing remarks in Section 8.
+
+2
+
+Motivating Applications
+
+One important class of problems that is mostly beyond the reach of existing algorithmic approaches
+but can be tackled by our proposed smoothed PLDA is “two-layer” nonsmooth composite optimization, which takes the form
+min f (h(c( x ))).
+(2)
+x ∈X
+
+Here, f : Rd → R is convex, h : Rm → Rd is convex and Lipschitz continuous, and c : Rn → Rm
+is continuously differentiable with a Lipschitz continuous Jacobian mapping. Note that both f
+and h can be nonsmooth. Now, observe that we can isolate the first-layer nonsmoothness by
+reformulating (2) as the minimax problem
+min max y⊤ h(c( x )) − f ⋆ (y),
+x ∈X y∈Rd
+
+(3)
+
+where f ⋆ : Rd → R ∪ {+∞} is the conjugate function of f . Consequently, we can apply our
+proposed smoothed PLDA to solve (3).
+Various applications admit formulations that feature the nonsmooth composite structure in (2).
+Let us discuss two representative ones here.
+(i) Variation-Regularized Wasserstein DRO [Gao et al., 2024]
+The DRO methodology aims to find optimal decisions under the most adverse distribution
+in an ambiguity set, which consists of all probability distributions that fit the observed data with
+high confidence. In recent years, several works have interpreted regularization from a DRO
+perspective; see, e.g., [Namkoong and Duchi, 2016, Blanchet et al., 2019b, Shafieezadeh-Abadeh
+et al., 2019, Cranko et al., 2021, Rahimian and Mehrotra, 2022, Gao et al., 2024]. These works provide
+a probabilistic justification for existing regularization techniques and offer an alternative approach
+to tackle risk minimization problems. For instance, the work Gao et al. [2024] establishes the
+asymptotic equivalence between Wasserstein distance-induced DRO and the following variationregularized problem:
+1 N
+min
+∥∇ x f θ ( xi )∥q .
+(4)
+∑ ℓ( f θ (xi ), yi ) + ρ max
+θ ∈Θ N
+i ∈[ N ]
+i =1
+Here, {( xi , yi )}i∈[ N ] are the feature-label pairs, ℓ : R → R is the loss function, f θ is the feature
+mapping (e.g., a neural network parameterized by θ), ρ > 0 is the constraint radius, and q ∈ [1, +∞]
+is a parameter. It can be shown that problem (4) takes the form in (2), where the assumptions on
+f , h, c are satisfied when, e.g., ℓ is convex and Lipschitz, and f θ ( xi ) has a Lipschitz continuous
+5
+
+gradient and ∇ x f θ ( xi ) has a Lipschitz continuous Jacobian with respect to θ for all i ∈ [ N ]. The
+variation regularization can be regarded as an empirical alternative to Lipschitz regularization,
+where the goal is to promote smoothness of f θ over the entire training dataset. Since problem (4)
+is closely related to the task of controlling the Lipschitz constant of deep neural networks, it has
+attracted significant interest. In particular, problem (4) with ℓ(·) = | · | being the absolute loss and
+f θ being a linear mapping is thoroughly investigated in [Blanchet et al., 2019a].
+(ii) ℓ1 -Regression with Heavy-Tailed Distributions [Zhang and Zhou, 2018]
+In linear regression, when the input and output follow heavy-tailed distributions, empirical risk
+minimization may no longer be a suitable approach. This observation has led to recent research on
+learning with heavy-tailed distributions [Audibert and Catoni, 2011]. For instance, the work Zhang
+and Zhou [2018] proposes the following truncated minimization problem for ℓ1 -regression with
+heavy-tailed distributions:
+
+1 N 
+min
+ψ α | yi − θ ⊤ xi | .
+(5)
+∑
+θ ∈Θ αN
+i =1
+Here, α > 0 is a parameter and ψ : R → R is the nondecreasing truncation function defined by
+
+
+
+ log 1 + t + t2 , t ≥ 0
+2
+
+
+ψ(t) =
+ − log 1 − t + t2 , t ≤ 0.
+2
+Note that ψ is a 14 -weakly convex function. Then, problem (5) can be reformulated as
+
+
+1 N
+µα2
+⊤
+2
+⊤
+⋆
+min max
+∑ αqi |yi − θ xi | − ψµ (qi ) − 2 ∥yi − θ xi ∥ ,
+θ ∈Θ q∈R N αN
+i =1
+where ψµ (·) = ψ(·) + 2 ∥ · ∥2 and µ > 41 so as to enforce the strong convexity of ψµ . To the best of
+our knowledge, there is no provably efficient algorithm for solving (5).
+Besides the nonsmooth composite optimization problem (2), a variety of minimax problems can
+also be tackled by smoothed PLDA. Let us illustrate this by considering the general ϕ-divergence
+DRO problem studied in [Levy et al., 2020].
+µ
+
+(iii) General ϕ-Divergence DRO [Levy et al., 2020]
+Building on the problem setup in (i), we consider a slight generalization of ϕ-divergence DRO,
+which is given by
+1 N
+min
+max
+(6)
+∑ qi ℓ( f θ (xi , yi )) − ψ( Nqi ).
+θ ∈Θ q∈∆ N :∑ N ϕ( Nqi )≤nρ N
+i =1
+i =1
+Here, the functions ϕ, ψ : R → R are convex and satisfy ϕ(1) = ψ(1) = 0, ρ ≥ 0 is the constraint
+radius, and ∆ N is the N-dimensional standard simplex. When ϕ = 0 and ψ = ι [0,1/α) 2 with α ∈ [0, 1),
+problem (6) reduces to Conditional Value-at-Risk minimization [Rockafellar and Uryasev, 2000].
+When ψ = 0 and ϕ(t) = t log t − t + 1, problem (6) reduces to Kullback-Leibler divergence DRO
+[Hu and Hong, 2013]. While the algorithmic approach in [Levy et al., 2020] only applies to the case
+where ℓ and f θ are both smooth, our proposed smoothed PLDA is able to handle a wide range of
+loss functions, including nonsmooth losses such as the absolute loss.
+2 For any set S ⊆ Rℓ , we use ι
+
+S :R
+
+ℓ → {0, + ∞ } to denote the indicator function associated with S .
+
+6
+
+3
+
+Preliminaries
+
+Let us introduce the basic problem setup and key concepts that will serve as the basis for our
+subsequent analysis.
+Assumption 3.1 (Problem setup). The following assumptions on the objective function F of problem
+(P) hold throughout the paper.
+(a) (Primal function) For all y ∈ Y , the function F (·, y) : Rn → R takes the form F (·, y) :=
+hy ◦ cy (·), where cy : Rn → Rm is continuously differentiable with Lc -Lipschitz continuous
+Jacobian mapping, i.e.,
+
+∥∇cy ( x ) − ∇cy ( x ′ )∥ ≤ Lc ∥ x − x ′ ∥
+
+for all x, x ′ ∈ X ;
+
+and hy : Rm → R is convex and Lh -Lipschitz continuous, i.e.,
+
+|hy (z) − hy (z′ )| ≤ Lh ∥z − z′ ∥
+
+for all z, z′ ∈ Rm .
+
+(b) (Dual function) For all x ∈ X , the function F ( x, ·) : Rd → R is continuously differentiable
+with ∇y F (·, ·) being L-Lipschitz continuous on X × Y , i.e.,
+
+∥∇y F ( x, y) − ∇y F ( x ′ , y′ )∥ ≤ L∥( x, y) − ( x ′ , y′ )∥ for all ( x, y), ( x ′ , y′ ) ∈ X × Y .
+Without loss of generality, we may take L = Lh Lc .
+Assumption 3.2 (KŁ property with exponent θ for dual problem). For all x ∈ X , the problem
+maxy∈Y F ( x, y) has a nonempty solution set and a finite optimal value. Moreover, there exist µ > 0
+and θ ∈ [0, 1) such that
+
+
+θ
+
+′
+
+dist(0, −∇y F ( x, y) + ∂ι Y (y)) ≥ µ max
+F ( x, y ) − F ( x, y)
+′
+y ∈Y
+
+for all x ∈ X and y ∈ Y \ Y ⋆ ( x ), where Y ⋆ ( x ) := argmaxy′ ∈Y F ( x, y′ ) .
+Remark 3.1. The PŁ property has been widely used as a standard assumption in nonconvexnonconcave minimax optimization [Nouiehed et al., 2019, Yang et al., 2022]. However, its usage
+is restricted to smooth unconstrained settings. To overcome this limitation, we employ the KŁ
+property, which has been demonstrated in [Attouch et al., 2010] to be a nonsmooth extension of the
+PŁ property. The KŁ exponent, a crucial quantity in the convergence rate analysis of first-order
+methods for nonconvex optimization [Frankel et al., 2015, Li and Pong, 2018], plays a vital role in
+establishing the explicit convergence rate of smoothed PLDA.
+Let us now examine the stationarity measures discussed in this paper. We define the value
+function f : Rn → R, the potential function Fr : Rn × Rd × Rn → R, and the dual potential value
+function dr : Rd × Rn → R by
+f ( x ) := max F ( x, y),
+y∈Y
+
+r
+Fr ( x, y, z) := F ( x, y) + ∥ x − z∥2 ,
+2
+
+respectively, where we assume r > L in the rest of this paper.
+
+7
+
+dr (y, z) := min Fr ( x, y, z),
+x ∈X
+
+As the function F (·, y) is weakly convex for each y ∈ Y [Drusvyatskiy and Paquette, 2019,
+Lemma 4.2], the value function f is also weakly convex. Thus, motivated by the development
+in [Davis and Drusvyatskiy, 2019], we may use the measure in Definition 3.1(a), which we call
+optimization stationarity, as a (primal) stationarity measure for (P). On the other hand, it is shown
+in [Drusvyatskiy and Paquette, 2019, Lemma 4.3] that ∇z dr (y, x ) = r ( x − prox 1 F(·,y)+ιX ( x )), where
+r
+prox denotes the proximal mapping (see Definition A.2 in Appendix A). Thus, we may use the
+measure in Definition 3.1(b), which we call game stationarity, as a (primal-dual) stationarity measure
+for (P).
+Definition 3.1 (Stationarity measures). Let ϵ ≥ 0 be given.
+(a) The point x ∈ X is an ϵ-optimization-stationary point (ϵ-OS) of problem (P) if
+
+∥ prox 1 f +ιX ( x ) − x ∥ ≤ ϵ.
+r
+
+(b) The pair ( x, y) ∈ X × Y is an ϵ-game-stationary point (ϵ-GS) of problem (P) if
+
+∥∇z dr (y, x )∥ ≤ ϵ and dist(0, −∇y F ( x, y) + ∂ι Y (y)) ≤ ϵ.3
+Since weakly convex functions and smooth functions are subdifferentially regular, we can utilize
+the Fréchet subdifferential in the above definitions. A brief overview of various subdifferential
+constructions in nonsmooth nonconvex optimization can be found in [Li et al., 2020]. In Section 7,
+we will explore the quantitative relationship between the two stationarity measures in Definition
+3.1.
+
+4
+
+Proposed Algorithm — Smoothed PLDA
+
+GDA is a commonly used method for solving smooth nonconvex-concave problems. However,
+its vanilla implementation can lead to oscillations, and a conventional approach to mitigate this
+issue is to use diminishing step sizes. Unfortunately, one cannot achieve the optimal iteration
+complexity with this approach. In view of this, the work [Zhang et al., 2020] proposes a Nesterovtype smoothing technique that stabilizes the primal sequence and achieves a better balance between
+primal and dual updates. However, the technique crucially relies on the smoothness of the objective
+function.
+The nonsmoothness in our problem setting poses a key challenge to algorithm design. To
+overcome this challenge, we fully leverage the composite structure of the primal function and adopt
+the proximal linear scheme for the primal update [Drusvyatskiy and Paquette, 2019]. Specifically,
+given r > L and λ > 0, consider the update
+n
+o
+r
+x k+1 ∈ argmin Fxk ,λ ( x, yk ) + ∥ x − zk ∥2 ,
+(7)
+2
+x ∈X
+where
+
+
+
+1
+Fxk ,λ ( x, yk ) := hyk cyk ( x k ) + ∇cyk ( x k )⊤ ( x − x k ) +
+∥ x − x k ∥2 .
+2λ
+
+3 For any x ∈ Rℓ and S ⊆ Rℓ , we use dist( x, S) : = inf ∥ x − z ∥ to denote the distance from x to S .
+z∈S
+
+8
+
+Here, {zk } is an auxiliary sequence. In particular, when h(t) = t, the primal update (7) reduces to
+the standard gradient descent step as described in [Zhang et al., 2020]. The dual update and other
+smoothing steps are the same as those in the smoothed GDA developed in [Zhang et al., 2020].
+Our smoothed PLDA algorithm is formally presented in Algorithm 1.
+Algorithm 1: Smoothed PLDA
+Input : Initial point ( x0 , y0 , z0 ) and parameters r > L, λ > 0, α > 0, β ∈ (0, 1)
+1 for k = 0, 1, 2, . . . do
+
+2
+x k+1 := argmin Fxk ,λ ( x, yk ) + 2r ∥ x − zk ∥2
+x ∈X
+
+3
+yk+1 := projY yk + α∇y F ( x k+1 , yk )
+4
+z k +1 : = z k + β ( x k +1 − z k )
+5 end
+Remark 4.1 (Primal update). Finding a closed-form solution for the primal update (7) is challenging
+due to the nonsmooth composite structure. However, problem (7) is strongly convex. If it in
+addition possesses certain error bound property, then an ϵ-optimal solution can be found by
+suitable first-order methods in at most O(log(ϵ−1 )) iterations; see [Zhou and So, 2017] and [Cui
+and Pang, 2022, Chapter 8] for details and further references. In general, the lower bound on
+the iteration complexity of first-order methods for solving nonsmooth strongly convex problems
+is Ω(ϵ−1 ) [Bubeck, 2015, Theorem 3.13]. We emphasize that the optimal approach to solving (7)
+depends on the problem’s specific structure. For simplicity and to focus on our main contributions,
+we assume the exactness of the primal update and concentrate on the iteration complexity of the
+outer loop in subsequent analyses.
+
+5
+
+Convergence Analysis of Smoothed PLDA
+
+In this section, we present the main theoretical contributions of this paper. Our goal is to investigate
+the convergence rate of smoothed PLDA (see Theorem 5.1) under different settings, including
+nonconvex-KŁ and nonconvex-concave.
+Before proceeding, let us fix the notation as in Table 2.
+
+5.1
+
+Analysis Framework
+
+We start by presenting the key ideas in the analysis.
+Step 1: Construct a Lyapunov function that possesses the sufficient decrease property.
+Building on [Zhang et al., 2020], we define the Lyapunov function Φr : Rn × Rd × Rn → R as
+follows:
+Φr ( x, y, z) := Fr ( x, y, z) − dr (y, z) + pr (z) − dr (y, z) +
+pr ( z )
+.
+|
+{z
+} |
+{z
+}
+| {z }
+Primal Descent
+
+Dual Ascent
+
+Proximal Descent
+
+The sole distinction between the above Lyapunov function and the one in [Zhang et al., 2020] is that
+we swap the order of min and max in the definition of pr , transitioning from minx∈X maxy∈Y Fr ( x, y, ·)
+to maxy∈Y minx∈X Fr ( x, y, ·). This alteration enables a more comprehensive analysis of cases where
+the dual function is nonconcave. Each term in the potential function Φr is tightly connected to the
+9
+
+Table 2: Notation
+Notation
+
+Definition
+
+Notes
+
+Fr ( x, y, z)
+
+F ( x, y) + 2r ∥ x − z∥2
+
+potential function
+
+dr (y, z)
+
+min Fr ( x, y, z)
+
+dual potential value function
+
+pr ( z )
+
+max min Fr ( x, y, z)
+
+proximal function
+
+xr (y, z)
+
+argmin Fr ( x, y, z)
+
+—
+
+x ∈X
+
+y∈Y x ∈X
+
+x ∈X
+
+xr⋆ (z)
+
+argmin max Fr ( x, y, z)
+
+Y (z)
+
+argmax dr (y, z)
+
+x ∈X
+
+—
+
+y∈Y
+
+y(z) ∈ Y (z)
+
+y∈Y
+
+y+ (z)
+
+projY y + α∇y F ( xr (y, z), y)
+
+
+
+one-step projected gradient ascent on the dual function
+
+algorithmic updates. Specifically, the updates for the primal, dual, and auxiliary variables can be
+viewed as a descent step on the primal function Fr , an approximate ascent step on the dual potential
+value function dr , and an approximate descent step on the proximal function pr , respectively.
+Next, our task is to quantify the change in each term of the Lyapunov function after one round
+of updates. To do so, the key step is the following:
+Step 2: Establish a primal error bound (i.e., Proposition 5.2) to quantify the primal descent.
+Intuitively, the primal error bound provides an estimate of the distance between the current
+point x k+1 and the optimal solution
+xr (yk , zk ) = argmin Fr ( x, yk , zk )
+x ∈X
+
+in terms of the iterates gap ∥ x k+1 − x k ∥ that results from the proximal linear scheme.
+Equipped with the primal error bound, we can obtain the following basic descent estimate of
+the Lyapunov function:
+Proposition 5.1 (Basic descent estimate of Φr ). Let
+1
+r ≥ 3L, λ ≤ , α ≤ min
+L
+
+
+
+1
+1
+,
+10L 4Lζ 2
+
+
+
+
+, β ≤ min
+
+1
+(r − L )2
+,
+28 14αr (2r − L)2
+
+
+,
+
+where ζ > 0 is the constant defined in Proposition 5.2. Then, for any k ≥ 0, we have
+Φrk − Φrk+1 ≥
+
+3
+1
+4r
+∥ x k − x k+1 ∥2 + ∥yk − yk+ (zk+1 )∥2 + ∥zk − zk+1 ∥2
+8λ
+8α
+7β
+
+− 14rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 ,
+where Φrk := Φr ( x k , yk , zk ).
+The proof of Proposition 5.1, which is based on the primal descent, dual ascent, and proximal
+
+10
+
+descent properties, is given in Appendix B.
+Now, we proceed to bound the negative term
+
+∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥
+in the basic descent estimate using some positive terms, so as to establish the sufficient decrease
+property. To achieve this goal, we explicitly quantify the primal-dual relationship by a dual error
+bound, which will allow us to bound the primal update ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥
+by the dual update ∥yk − yk+ (zk+1 )∥.
+Step 3: Establish a dual error bound (i.e., Proposition 5.3) to show that the primal and dual
+updates are balanced in the sense that
+
+∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥ ≤ ω ∥yk − yk+ (zk+1 )∥υ
+
+(8)
+
+for some constants ω > 0 and υ > 0.
+We will demonstrate later that the growth power υ in (8) is directly determined by the KŁ
+exponent of the dual problem.
+The dual error bound allows us to establish the global convergence rate of smoothed PLDA. To
+illustrate the main idea, we consider two distinct regimes:
+(a) When υ ∈ [1, ∞), we can show that
+
+∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥ ≤ ω ∥yk − yk+ (zk+1 )∥υ
+≤ ω · diam(Y )υ−1 · ∥yk − yk+ (zk+1 )∥.
+Owing to the above homogeneous error bound, there exist constants a, b, c > 0 such that
+Φrk − Φrk+1 ≥ a∥ x k − x k+1 ∥2 + b∥yk − yk+ (zk+1 )∥2 + c∥zk − zk+1 ∥2 .
+Subsequently, it becomes straightforward to achieve an O(ϵ−2 ) iteration complexity.
+(b) When υ ∈ (0, 1), we encounter an inhomogeneous error bound instead. If the negative
+term ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥ is large, then we can still establish the sufficient
+decrease property by choosing a sufficiently small β. The final iteration complexity will
+explicitly depend on υ.
+The details of Step 3 can be found in Subsection 5.4.
+
+5.2
+
+Primal Error Bound
+
+In this subsection, we establish the primal error bound property of smoothed PLDA. Recall that for
+the smoothed GDA in [Zhang et al., 2020], its primal error bound property essentially follows from
+the standard Luo-Tseng error bound for structured strongly convex problems [Luo and Tseng, 1993,
+Zhou and So, 2017, Zhang and Luo, 2020]. Specifically, it is shown in [Zhang et al., 2020, Lemma
+B.2] that
+∥ x k+1 − xr (yk , zk )∥ ≤ ζ ∥ x k − projX ( x k − λ∇ x Fr ( x k , yk , zk ))∥,
+|
+{z
+}
+x k +1
+
+11
+
+where λ > 0 is the step size for primal descent and ζ > 0 is a constant. However, in our problem
+setting, the primal function does not satisfy the gradient Lipschitz continuity condition. One of
+our primary contributions is to demonstrate that even so, a Lipschitz-type primal error bound
+still holds. The primal error bound is crucial to establishing the sufficient decrease property of the
+Lyapunov function we mentioned earlier.
+Proposition 5.2 (Lipschitz-type primal error bound). For any k ≥ 0, we have
+
+∥ x k+1 − xr (yk , zk )∥ ≤ ζ ∥ x k − x k+1 ∥,
+q
+
+2(r − L)−1 +(λ−1 + L)−1
+2L
++
+1
+.
+where ζ :=
+( λ −1 + L ) −1
+λ −1 + L
+
+(9)
+
+Proof. For ease of notation, we define F̂y,z (·) := Fr (·, y, z) + ι X (·) for any y ∈ Y and z ∈ Rn . As
+xr (y, z) is the optimal solution of minx∈Rn F̂y,z ( x ) and Fr (·, y, z) is (r − L)-strongly convex (see the
+remark after Fact A.2 in Appendix A), we have
+F̂yk ,zk ( x ) − F̂yk ,zk ( xr (yk , zk )) ≥
+
+r−L
+∥ x − xr (yk , zk )∥2
+2
+
+for all x ∈ X .
+
+(10)
+
+In addition, by the convexity of F̂yk ,zk , we obtain
+F̂yk ,zk ( x ) − F̂yk ,zk ( xr (yk , zk )) ≤ dist(0, ∂ F̂yk ,zk ( x )) · ∥ x − xr (yk , zk )∥
+
+(11)
+
+for all x ∈ X . Combining (10) and (11) yields
+
+∥ x − xr (yk , zk )∥ ≤
+
+2
+dist(0, ∂ F̂yk ,zk ( x ))
+r−L
+
+for all x ∈ X .
+
+By utilizing the equivalence between proximal and subdifferential error bounds [Drusvyatskiy and
+Lewis, 2018, Theorem 3.4], we conclude that
+
+∥ x − xr (yk , zk )∥ ≤
+
+2 ( r − L ) −1 + t
+x − proxt F̂ k k ( x )
+y ,z
+t
+
+for all t > 0, x ∈ X .
+
+(12)
+
+Now, let us examine the relationship between ∥ x k+1 − x k ∥ and ∥ x k+1 − proxt F̂ k k ( x k+1 )∥. Let
+φk : Rn → R ∪ {+∞} be the function defined by
+φk ( x ) := F̂yk ,zk ( x ) +
+
+y ,z
+
+λ −1 + L
+λ −1 + L
+∥ x − x k ∥2 −
+∥ x − x k +1 ∥ 2 .
+2
+2
+
+It is clear that for any x ∈ X ,
+r
+F̂yk ,zk ( x ) = F ( x, yk ) + ∥ x − zk ∥2
+2
+−1 + L
+λ
+r
+≥ Fxk ,λ ( x, yk ) −
+∥ x − x k ∥2 + ∥ x − z k ∥2
+2
+2
+−1 + r
+λ
+λ −1 + L
+r
+≥ Fxk ,λ ( x k+1 , yk ) +
+∥ x − x k +1 ∥ 2 −
+∥ x − x k ∥ 2 + ∥ x k +1 − z k ∥ 2
+2
+2
+2
+−1 + r
+−1 − L
+λ
+λ
+≥ F ( x k +1 , y k ) +
+∥ x k − x k +1 ∥ 2 +
+∥ x − x k +1 ∥ 2
+2
+2
+12
+
+λ −1 + L
+r
+∥ x − x k ∥ 2 + ∥ x k +1 − z k ∥ 2
+2
+2
+−1 − L
+λ
+λ −1 + r
+λ −1 + L
+= F̂yk ,zk ( x k+1 ) +
+∥ x k +1 − x k ∥ 2 +
+∥ x − x k +1 ∥ 2 −
+∥ x − x k ∥2 ,
+2
+2
+2
+
+−
+
+where the first and third inequalities follow from Fact A.2, and the second one is from the (λ−1 + r )strong convexity of Fxk ,λ (·, yk ) + 2r ∥ · −zk ∥2 on X and the definition of x k+1 . Since r > L, we see
+that for any x ∈ X ,
+λ −1 − L k +1
+r−L
+∥x
+− x k ∥2 +
+∥ x − x k +1 ∥ 2
+2
+2
+λ −1 − L k +1
+∥x
+− x k ∥2 .
+≥ F̂yk ,zk ( x k+1 ) +
+2
+
+φk ( x ) ≥ F̂yk ,zk ( x k+1 ) +
+
+It then follows from the definition of φk that
+φk ( x k+1 ) − infn φk ( x ) ≤ L∥ x k+1 − x k ∥2 .
+x ∈R
+
+This, together with the definition of the proximal mapping, implies that for any ρ > 0,
+
+ ρ
+φk prox 1 φk ( x k+1 ) + ∥ prox 1 φk ( x k+1 ) − x k+1 ∥2 ≤ φk ( x k+1 )
+ρ
+ρ
+2
+
+
+k +1
+k 2
+≤ infn φk ( x ) + L∥ x
+− x ∥ ≤ φk prox 1 φk ( x k+1 ) + L∥ x k+1 − x k ∥2 ,
+x ∈R
+
+ρ
+
+which in turn implies that
+s
+
+∥ prox 1 φk ( x k+1 ) − x k+1 ∥ ≤
+ρ
+
+2L k+1
+∥x
+− x k ∥.
+ρ
+
+(13)
+
+Recall that our goal is to find a relationship between ∥ x k+1 − x k ∥ and ∥ x k+1 − proxt F̂ k k ( x k+1 )∥. To
+y ,z
+
+do this, it suffices to relate proxt F̂ k k ( x k+1 ) to prox 1 φk ( x k+1 ). By definition, we have
+y ,z
+
+F̂yk ,zk ( x ) +
+which implies that prox
+
+ρ
+
+λ −1 + L
+λ −1 + L
+∥ x − x k ∥2 = φ k ( x ) +
+∥ x − x k +1 ∥ 2 ,
+2
+2
+
+1
+φ
+λ −1 + L k
+
+( x k+1 ) = prox
+
+ρ = λ−1 + L in (13), we conclude that
+
+1
+F̂
+λ−1 + L yk ,zk
+
+( x k ). By setting t = (λ−1 + L)−1 in (12) and
+
+∥ x k+1 − xr (yk , zk )∥
+2 ( r − L ) −1 + ( λ −1 + L ) −1 k +1
+x
+− prox 1 F̂ k k ( x k+1 )
+( λ −1 + L ) −1
+λ−1 + L y ,z
+
+
+2 ( r − L ) −1 + ( λ −1 + L ) −1
+k +1
+k
+k +1
+k
+≤
+x
+− prox 1 F̂ k k ( x ) + ∥ x
+−x ∥
+( λ −1 + L ) −1
+λ−1 + L y ,z
+
+
+2 ( r − L ) −1 + ( λ −1 + L ) −1
+k +1
+k +1
+k +1
+k
+=
+x
+−
+prox
+(
+x
+)
++
+∥
+x
+−
+x
+∥
+1
+φ
+( λ −1 + L ) −1
+λ −1 + L k
+
+≤
+
+13
+
+2 ( r − L ) −1 + ( λ −1 + L ) −1
+≤
+( λ −1 + L ) −1
+
+r
+
+!
+2L
++ 1 ∥ x k +1 − x k ∥ ,
+λ −1 + L
+
+where the second inequality is due to the nonexpansiveness of the proximal mapping. The proof is
+complete.
+■
+Remark 5.1. We can also establish the primal error bound (9) using [Drusvyatskiy and Lewis, 2018,
+Theorem 5.3 and Theorem 5.10]. However, since these two theorems are proved using Ekeland’s
+variational principle, the resulting constant ζ will be larger. Our approach to establishing (9) is
+more elementary and yields a smaller constant ζ. It is worth noting that the constant ζ obtained
+in Proposition 5.2 plays a crucial role in controlling the step sizes for both the primal and dual
+updates.
+
+5.3
+
+Dual Error Bound
+
+After establishing the primal error bound and verifying the basic descent estimate in Proposition
+5.1 (which completes Step 2), we proceed to use the KŁ exponent of the dual problem to derive a
+new dual error bound. Such an error bound provides a crucial relationship between the primal and
+dual updates and reveals an interesting phase transition phenomenon. Moreover, it furnishes an
+effective and theoretically justified approach for balancing the primal and dual updates and allows
+us to establish the global convergence rate of smoothed PLDA. We should point out that our use
+of the KŁ exponent represents a marked departure from typical approaches, which only focus on
+primal nonconvex optimization [Attouch et al., 2013, Li and Pong, 2018].
+Proposition 5.3 (Dual error bound with KŁ exponent). Suppose that Assumption 3.2 holds. Then,
+for any y ∈ Y and z ∈ Rn , we have
+(a) (KŁ exponent θ = 0): ∥ xr (y(z), z) − xr (y+ (z), z)∥ ≤ ω1 ∥y − y+ (z)∥,
+1
+
+(b) (KŁ exponent θ ∈ (0, 1)): ∥ xr (y(z), z) − xr (y+ (z), z)∥ ≤ ω2 ∥y − y+ (z)∥ 2θ ,
+√
+
+1
+√
+2L·diam(Y )·(1+αL)
+1+αL(1+σ2 ) 2θ
+2
+√
+√
+where ω1 :=
+and
+ω
+:
+=
+(recall that y+ (z) = projY (y +
+2
+αµ
+αµ r − L
+r− L
+α∇y F ( xr (y, z), y)).
+Proof. Let ψ : Rn × Rn → R be the function defined by
+ψ( x, z) = Fr ( x, y(z), z).
+Consider arbitrary x ∈ X , y ∈ Y , and z ∈ Rn . Note that the function ψ(·, z) is (r − L)-strongly
+convex. Since
+argmin ψ( x ′ , z) = argmin Fr ( x ′ , y(z), z) = xr (y(z), z),
+x ′ ∈X
+
+x ′ ∈X
+
+we see that
+ψ( x, z) − ψ( xr (y(z), z), z) ≥
+In addition, we have
+ψ( x, z) − ψ( xr (y(z), z), z)
+14
+
+r−L
+∥ x − xr (y(z), z)∥2 .
+2
+
+(14)
+
+≤ ψ( x, z) − Fr ( xr (y+ (z), z), y+ (z), z)
+r
+≤ max
+F ( x, y′ ) + ∥ x − z∥2 − Fr ( xr (y+ (z), z), y+ (z), z)
+2
+y′ ∈Y
+r
+r
+= max
+F ( x, y′ ) − F ( xr (y+ (z), z), y+ (z)) + ∥ x − z∥2 − ∥ xr (y+ (z), z) − z∥2 ,
+2
+2
+y′ ∈Y
+
+(15)
+
+where the first inequality follows from
+o
+n
+r ′
+′
+2
+∥
+x
+−
+z
+∥
+Fr ( xr (y+ (z), z), y+ (z), z) = min
+F
+(
+x
+,
+y
+(
+z
+))
++
++
+2
+x ′ ∈X
+n
+o
+r ′
+′ ′
+2
+≤ max
+min
+F
+(
+x
+,
+y
+)
++
+∥
+x
+−
+z
+∥
+2
+y′ ∈Y x ′ ∈X
+n
+o
+r
+′
+′
+2
+= min
+F
+(
+x
+,
+y
+(
+z
+))
++
+∥
+x
+−
+z
+∥
+2
+x ′ ∈X
+′
+= min
+ψ
+(
+x
+,
+z
+)
+=
+ψ
+(
+x
+r ( y ( z ), z ), z ).
+′
+x ∈X
+
+As (14) and (15) hold for any x ∈ X , we obtain the intermediate relation
+r−L
+∥ xr (y(z), z) − xr (y+ (z), z)∥2 ≤ max
+F ( xr (y+ (z), z), y′ ) − F ( xr (y+ (z), z), y+ (z))
+2
+y′ ∈Y
+
+(16)
+
+by taking x = xr (y+ (z), z).
+Now, we utilize the KŁ exponent θ of the dual problem to bound the right-hand side of (16) in
+terms of ∥y − y+ (z)∥. Consider the following two cases:
+(a) Suppose that θ = 0. If F ( xr (y+ (z), z), y+ (z)) = maxy′ ∈Y F ( xr (y+ (z), z), y′ ), then the desired
+inequality follows trivially from (16). Otherwise, we have y+ (z) ∈ Y \ Y ⋆ ( xr (y+ (z), z)). By
+Assumption 3.2, we have
+dist(0, −∇y F ( xr (y+ (z), z), y+ (z)) + ∂ι Y (y+ (z))) ≥ µ.
+Since F ( x, ·) is continuously differentiable on the compact set Y , ∥∇y F ( x, ·)∥ is bounded on
+Y . Without loss of generality, we can assume that ∥∇y F ( x, ·)∥ ≤ L on Y . According to the
+mean value theorem, we have
+max
+F ( xr (y+ (z), z), y′ ) − F ( xr (y+ (z), z), y+ (z)) ≤ L · diam(Y ).
+′
+y ∈Y
+
+Using the fact that y+ (z) = projY (y + α∇y F ( xr (y, z), y)), we bound
+max
+F ( xr (y+ (z), z), y′ ) − F ( xr (y+ (z), z), y+ (z))
+′
+y ∈Y
+
+L · diam(Y )
+≤
+· dist2 (0, −∇y F ( xr (y+ (z), z), y+ (z)) + ∂ι Y (y+ (z)))
+µ2
+
+≤
+
+Lb2 · diam(Y )
+∥ y + ( z ) − y ∥2 ,
+µ2
+
+where b := α1 + L > 0 and the last inequality is due to the fact that the projected gradient
+ascent method satisfies the so-called relative error condition [Attouch et al., 2013, Section 5]. It
+15
+
+follows that
+p
+
+∥ xr (y(z), z) − xr (y+ (z), z)∥ ≤
+
+2L · diam(Y ) · (1 + αL)
+√
+∥y − y+ (z)∥.
+αµ r − L
+
+(b) If θ ∈ (0, 1), then we have
+
+
+θ
+
+′
+
+µ max
+F ( xr (y+ (z), z), y ) − F ( xr (y+ (z), z), y+ (z))
+′
+y ∈Y
+
+≤ dist(0, −∇y F ( xr (y+ (z), z), y+ (z)) + ∂ι Y (y+ (z)))
+≤ dist(0, −∇y F ( xr (y, z), y+ (z)) + ∂ι Y (y+ (z)))
++ ∥∇y F ( xr (y, z), y+ (z)) − ∇y F ( xr (y+ (z), z), y+ (z))∥
+≤ dist(0, −∇y F ( xr (y, z), y+ (z)) + ∂ι Y (y+ (z))) + Lσ2 ∥y − y+ (z)∥
+
+
+1
++ L + Lσ2 ∥y+ (z) − y∥,
+≤
+α
+where the third inequality follows from the L-Lipschitz continuity of ∇y F (·, ·) and (34); the
+last inequality follows from the relative error condition of the projected gradient ascent
+method. This, together with (16), yields
+
+√
+
+2
+∥ xr (y(z), z) − xr (y+ (z), z)∥ ≤ √
+r−L
+
+
+
+1 + αL(1 + σ2 )
+αµ
+
+ 2θ1
+
+1
+
+∥y − y+ (z)∥ 2θ .
+■
+
+The proof is complete.
+
+The dual error bound in Proposition 5.3 involves the primal-dual quantity xr (·, z). As the
+following corollary shows, one can also derive an alternative dual error bound that involves
+the pure primal quantity xr⋆ (z). Since xr⋆ (z) is the proximal mapping of 1r f + ι X at z ∈ Rn , the
+alternative dual error bound is closely related to the optimization-stationarity measure. As we
+shall see, such an error bound plays a crucial role in establishing not only the iteration complexity
+of smoothed PLDA for finding an OS of problem (P) (see Theorem 5.1) but also a quantitative
+relationship between the optimization-stationarity and game-stationarity measures (see Section 7).
+Corollary 5.1 (Alternative dual error bound with KŁ exponent). Suppose that Assumption 3.2 holds.
+Then, for any y ∈ Y and z ∈ Rn , we have
+(a) (KŁ exponent θ = 0): ∥ xr⋆ (z) − xr (y+ (z), z)∥ ≤ ω1 ∥y − y+ (z)∥,
+1
+
+(b) (KŁ exponent θ ∈ (0, 1)): ∥ xr⋆ (z) − xr (y+ (z), z)∥ ≤ ω2 ∥y − y+ (z)∥ 2θ .
+The ideas of the proof of Corollary 5.1 are similar to those of Proposition 5.3. The main difference
+lies in the definition of ψ, which needs to be modified as follows:
+ψ( x, z) = max Fr ( x, y, z).
+y∈Y
+
+We refer the reader to Appendix C for details.
+
+16
+
+Remark 5.2. (i) Our results extend those in [Yang et al., 2022] to a more general setting, where the
+primal function is nonsmooth and the dual problem possesses the KŁ property with exponent
+taking any value in [0, 1). In particular, this covers the case where there are constraints on the dual
+variable. More importantly, all the existing techniques cannot handle the nonsmooth structure
+of the primal function. Our generalization provides a deeper understanding of the relationship
+between the primal and dual updates and serves as a useful tool for studying various stationarity
+measures in Section 7. (ii) In the concave case where Assumption 3.2 is not satisfied, one can
+establish a similar dual error bound with θ = 1 and ω being related to diam(Y ); see Lemma D.1
+in Appendix D. (iii) The dual error bound developed in this paper can potentially be applied to
+study the convergence rates of other algorithms for minimax optimization, making it a valuable
+contribution in its own right.
+
+5.4
+
+Iteration Complexity of Smoothed PLDA
+
+To establish the main theorem, we first develop the following lemma, which establishes a connection
+between various iterates gaps and the game-stationarity measure.
+Lemma 5.1. Let ϵ ≥ 0 be given. Suppose that
+n
+o
+max ∥ x k+1 − x k ∥, ∥yk+ (zk+1 ) − yk ∥, ∥ x k+1 − zk ∥ ≤ ϵ.
+
+Then, x k+1 , yk+1 is a ρϵ-GS of problem (P), where
+
+
+
+
+1
+ρ = max (η + 1 + σ1 αβL)
++ L , r (ζ + σ2 (η + 1 + σ1 αβL) + σ1 )
+α
+with σ1 := r−r L and σ2 := 2rr−−LL .
+Proof. By Definition 3.1, we only have to quantify ∥∇z dr (yk+1 , x k+1 )∥ and dist(0, −∇y F ( x k+1 , yk+1 ) +
+∂ι Y (yk+1 )). To begin, observe that
+
+∥∇z dr (yk+1 , x k+1 )∥
+= r ∥ x k+1 − xr (yk+1 , x k+1 )∥
+≤ r (∥ x k+1 − xr (yk , zk )∥ + ∥ xr (yk , zk ) − xr (yk+1 , zk )∥) + r ∥ xr (yk+1 , zk ) − xr (yk+1 , x k+1 )∥
+
+
+≤ r ζ ∥ x k+1 − x k ∥ + σ2 ∥yk − yk+1 ∥ + σ1 ∥ x k+1 − zk ∥
+
+
+≤ r ζ ∥ x k+1 − x k ∥ + σ1 ∥ x k+1 − zk ∥ + rσ2 (η ∥ x k+1 − x k ∥ + σ1 αL∥zk+1 − zk ∥ + ∥yk+ (zk+1 ) − yk ∥)
+≤ r (ζ + σ2 (η + 1 + σ1 αβL) + σ1 )ϵ,
+where the second inequality is due to Proposition 5.2 and Lemma A.1, the third is due to Lemma
+A.3, and the fourth follows from the update zk+1 = zk + β( x k+1 − x k ) and the assumption of the
+lemma. Next, recall that
+
+
+n
+o
+yk+1 = projY yk + α∇y F ( x k+1 , yk ) = argmin ∥y − yk − α∇y F ( x k+1 , yk )∥2 .
+y∈Y
+
+17
+
+The necessary optimality condition yields
+0 ∈ yk+1 − yk − α∇y F ( x k+1 , yk ) + ∂ι Y (yk+1 )
+
+= yk+1 − yk − α∇y F ( x k+1 , yk+1 ) + ∂ι Y (yk+1 ) + α(∇y F ( x k+1 , yk+1 ) − ∇y F ( x k+1 , yk )).
+Since ∂ι Y (yk+1 ) is the normal cone to Y at yk+1 , we have
+1
+v := − (yk+1 − yk ) + ∇y F ( x k+1 , yk ) − ∇y F ( x k+1 , yk+1 ) ∈ −∇y F ( x k+1 , yk+1 ) + ∂ι Y (yk+1 ).
+α
+It follows that
+
+
+
+1
+∥v∥ ≤
++ L ∥ y k +1 − y k ∥
+α
+
+
+
+1
+≤
++L
+η ∥ x k − x k+1 ∥ + σ1 αL∥zk+1 − zk ∥ + ∥yk+ (zk+1 ) − yk ∥
+α
+
+
+1
++ L ϵ,
+≤ (η + 1 + σ1 αβL)
+α
+where the first inequality is due to the L-Lipschitz continuity of ∇y F (·, ·) and the second is due to
+Lemma A.3. Putting everything together yields the desired result.
+■
+With the help of Propositions 5.1, 5.2, 5.3, and Lemma 5.1, we are now ready to develop the
+main theorem, which gives the iteration complexity of smoothed PLDA under various settings.
+Theorem 5.1 (Main theorem). Under the setting of Proposition 5.1, for any integer K > 0, there
+exists an index k ∈ {1, 2, . . . , K } such that the following hold:
+(a) (Concave): Suppose that F ( x, ·) is concave for all x ∈ X . If maxy∈Y F (·, y) is bounded below
+
+1
+1
+1
+on X and β ≤ O(K − 2 ), then x k+1 , yk+1 is an O(K − 4 )-GS and zk+1 is an O(K − 4 )-OS of
+problem (P).
+(b) (KŁ exponent θ ∈ ( 21 , 1)): Suppose that Assumption 3.2 holds with θ ∈ ( 12 , 1). If X is
+
+2θ −1
+1
+1
+compact and β ≤ O(K − 2θ ), then x k+1 , yk+1 is an O(K − 4θ )-GS and zk+1 is an O(K − 4θ )-OS
+of problem (P).
+(c) (KŁ exponent θ ∈ [0, 12 ]): Suppose that Assumption 3.2 holds with θ ∈ [0, 12 ]. If X is compact
+2θ −1
+
+diam(Y ) θ
+1
+k +1 , yk +1 is an
+and β ≤ 224αrω2 when θ ∈ (0, 12 ] (resp., β ≤ 224αrω
+2 when θ = 0), then x
+1
+
+2
+
+1
+
+1
+
+O(K − 2 )-GS and zk+1 is an O(K − 2 )-OS of problem (P).
+Remark 5.3. (i) Note that concavity alone is not sufficient to guarantee the KŁ property. An example
+can be found in [Bolte et al., 2010, Theorem 36]. Therefore, in Theorem 5.1, we need to treat the
+concave case separately. (ii) When the dual function is concave, the results in cases (b) and (c) of
+Theorem 5.1 remain valid under the weaker assumption that the KŁ property holds locally around
+any GS of problem (P), cf. Assumption 3.2. The proof follows that in [Zhang et al., 2020] and is
+omitted here. (iii) The compactness assumption on X implies that pr is bounded below. For the case
+where the dual function is concave, we can relax this assumption to that of the lower boundedness
+of maxy∈Y F (·, y) on X . The latter allows for the possibility that X is unbounded and is in line with
+
+18
+
+the assumptions made in the literature on smooth nonconvex-concave minimax optimization; see,
+e.g., [Zhang et al., 2020] and [Yang et al., 2022].
+Remark 5.4. For smooth nonconvex-concave problems, the work [Lin et al., 2020a] introduces a
+two-timescale GDA algorithm that computes an ϵ-OS with an iteration complexity of O(ϵ−6 ). Such
+an ϵ-OS can then be converted into an ϵ-GS with an additional cost of O(ϵ−2 ) (depending on
+the specific algorithm employed). By contrast, Theorem 5.1 shows that smoothed PLDA can find
+both an ϵ-GS and an ϵ-OS of a structured nonsmooth nonconvex-concave problem with the same
+iteration complexity of O(ϵ−4 ). Furthermore, when the dual problem satisfies the KŁ property with
+exponent θ ∈ [0, 12 ], smoothed PLDA has the optimal iteration complexity of O(ϵ−2 ) for finding
+both an ϵ-GS and an ϵ-OS; see Footnote 1.
+Proof. As mentioned in Section 5.1, the global convergence rate of smoothed PLDA depends on
+the specific regime of the growth power v in (8). Let us begin by considering cases (a) and (b), i.e.,
+either the dual function is concave or the dual problem possesses the KŁ property with exponent
+θ ∈ ( 12 , 1).
+In view of the basic descent estimate in Proposition 5.1, we consider the following two scenarios
+separately:
+(1) There exists a k ∈ {0, 1, . . . , K − 1} such that
+
+
+3
+1
+k
+k +1 2 1
+k
+k
+k+1 2 4r
+k
+k +1 2
+max
+∥ x − x ∥ , ∥y − y+ (z )∥ , ∥z − z ∥
+2
+8λ
+8α
+7β
+
+≤ 14rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 .
+(2) For any k ∈ {0, 1, . . . , K − 1}, we have
+
+
+1
+3
+1
+4r
+max
+∥ x k − x k+1 ∥2 , ∥yk − yk+ (zk+1 )∥2 , ∥zk − zk+1 ∥2
+2
+8λ
+8α
+7β
+
+≥ 14rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 .
+Scenario (1). For the case where the KŁ exponent θ ∈ ( 21 , 1), we deduce from Proposition 5.3(b)
+that
+
+∥yk − yk+ (zk+1 )∥2 ≤ 224rαβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2
+1
+
+≤ 224rαβω22 ∥yk − yk+ (zk+1 )∥ θ ,
+θ
+
+θ
+
+which gives ∥yk − yk+ (zk+1 )∥ ≤ ρ1 β 2θ −1 with ρ1 := (224rαω22 ) 2θ −1 . Additionally, using the update
+zk+1 = zk + β( x k+1 − zk ) and Proposition 5.3(b), we have
+
+∥ x k +1 − z k ∥ 2 =
+
+1 k +1
+∥z
+− z k ∥2
+β2
+
+≤ 49∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2
+1
+
+1
+
+≤ 49ω22 ∥yk − yk+ (zk+1 )∥ θ ≤ ρ22 β 2θ−1 ,
+
+19
+
+q
+where ρ2 :=
+
+1
+
+49ω22 ρ1θ . Lastly, we have
+224
+rβλ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2
+3
+1
+2θ
+224 2
+rω2 βλ∥yk − yk+ (zk+1 )∥ θ ≤ ρ23 β 2θ −1 ,
+≤
+3
+
+∥ x k +1 − x k ∥ 2 ≤
+
+q
+where ρ3 :=
+
+1
+
+224
+θ
+2
+3 rω2 λρ1 . Combining the above inequalities, we have
+
+n
+o
+n
+o
+θ
+1
+θ
+max ∥ x k − x k+1 ∥, ∥yk − yk+ (zk+1 )∥, ∥zk − x k+1 ∥ ≤ max ρ1 β 2θ −1 , ρ2 β 4θ −2 , ρ3 β 2θ −1 .
+
+It then follows from Lemma 5.1 that x k+1 , yk+1 is a ρ · max{ρ1 βθ/(2θ −1) , ρ2 β1/(4θ −2) , ρ3 βθ/(2θ −1) }GS of problem (P).
+For the concave case, we can replace the primal-dual quantity xr (y(zk+1 ), zk+1 ) by the primal
+quantity xr⋆ (zk+1 ) on the right-hand side of the inequality for Scenario (1) and apply Lemma D.1
+2 + αL
+in Appendix D (so that θ and ω2 are replaced by 1 and κ = 1+ααLσ
+· diam(Y ), respectively) to
+(r − L )
+
+k
++
+1
+k
++
+1
+1/2
+conclude that x , y
+is a max{ρ1 β, ρ2 β , ρ3 β}-GS of problem (P).
+Furthermore, observe that for the case where θ ∈ ( 12 , 1), the optimization-stationarity measure
+of zk+1 satisfies
+
+∥zk+1 − xr⋆ (zk+1 )∥
+≤ ∥zk+1 − x k+1 ∥ + ∥ x k+1 − xr (yk , zk )∥ + ∥ xr (yk , zk ) − xr (yk , zk+1 )∥
++ ∥ xr (yk , zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥ + ∥ xr (yk+ (zk+1 ), zk+1 ) − xr⋆ (zk+1 )∥
+1
+
+(17)
+
+≤ (1 + σ1 )∥zk − x k+1 ∥ + ζ ∥ x k − x k+1 ∥ + σ2 ∥yk − yk+ (zk+1 )∥ + ω2 ∥yk − yk+ (zk+1 )∥ 2θ
+
+
+
+1
+θ
+1
+≤ max
+ρ2 (1 + σ1 ) + ω2 ρ12θ β 4θ −2 , (ζρ3 + σ2 ρ1 ) β 2θ −1 ,
+where the second inequality follows from the update zk+1 = zk + β( x k+1 − zk ), Proposition 5.2,
+1
+Corollary 5.1, Lemma A.1, and the fact that 0 < β ≤ 28
+. It is evident that the dependence on
+β is identical to that of the game-stationarity measure of ( x k+1 , yk+1 ). For the concave case, the
+optimization-stationarity measure of zk+1 can be bounded similarly.
+Scenario (2). Proposition 5.1 implies that for any k ∈ {0, 1, . . . , K − 1}, we have
+Φrk − Φrk+1 ≥
+
+3
+1
+2r
+∥ x k − x k +1 ∥ 2 +
+∥yk − yk+ (zk+1 )∥2 + ∥zk − zk+1 ∥2 .
+16λ
+16α
+7β
+
+(18)
+
+The assumptions in case (a) imply that
+min max Fr ( x, y, z) = max min Fr ( x, y, z)
+x ∈X y∈Y
+
+y∈Y x ∈X
+
+for all z ∈ Rn (cf. the proof of [Zhang et al., 2020, Lemma B.7]) and lead to the lower boundedness
+of pr , while the assumptions in case (b) directly imply that pr is lower bounded. In both cases, there
+exists a Φ > −∞ such that for all x ∈ X , y ∈ Y , and z ∈ Rn ,
+Φr ( x, y, z) = pr (z) + ( Fr ( x, y, z) − dr (y, z)) + ( pr (z) − dr (y, z)) ≥ pr (z) ≥ Φ > −∞.
+
+20
+
+It follows that
+K −1
+
+Φ0r − Φ ≥ ∑ Φr ( x k , yk , zk ) − Φr ( x k+1 , yk+1 , zk+1 )
+k =0
+
+K −1
+
+≥ ∑ min
+
+
+
+k =0
+
+3
+1 2βr
+,
+,
+16λ 16α 7
+
+
+
+
+∥ x k − x k+1 ∥2 + ∥yk − yk+ (zk+1 )∥2 + ∥zk − x k+1 ∥2 ,
+
+where the last inequality is due to (18) and the update zk+1 = zk + β( x k+1 − zk ). In particular, there
+exists a k ∈ {0, 1, . . . , K − 1} such that
+n
+o
+max ∥ x k − x k+1 ∥2 , ∥yk − yk+ (zk+1 )∥2 , ∥ x k+1 − zk ∥2 ≤
+
+Φ0r − Φ
+min
+
+n
+
+3
+1 2βr
+16λ , 16α , 7
+
+o .
+K
+
+p
+
+1
+Based on Lemma 5.1 and the fact that 0 < β ≤ 28
+, we conclude that x k+1 , yk+1 is an O( 1/Kβ)GS of problem (P). Moreover, by using the same argument as in (17), we can show that zk+1 is an
+p
+2θ −1
+1
+O( 1/Kβ)-OS of problem (P). Upon setting β = CK − 2 for the concave case and β = CK − 2θ for
+the case where the KŁ exponent θ ∈ ( 12 , 1), with C being a suitably chosen constant, we see that the
+bounds obtained for the optimization-stationarity and game-stationarity measures are of the same
+order for both Scenarios (1) and (2). This establishes cases (a) and (b).
+Next, let us consider case (c). First, suppose that the KŁ exponent θ ∈ (0, 12 ]. Once again, we
+can use Proposition 5.1 to obtain
+Φrk − Φrk+1 ≥
+
+3
+1
+4r
+∥ x k − x k+1 ∥2 + ∥yk − yk+ (zk+1 )∥2 + ∥zk − zk+1 ∥2
+8λ
+8α
+7β
+
+− 14rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 .
+Using Proposition 5.3(b) and the boundedness of Y , we have
+1
+
+∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥ ≤ ω2 ∥yk − yk+ (zk+1 )∥ 2θ
+1
+
+= ω2 ∥yk − yk+ (zk+1 )∥ 2θ −1 ∥yk − yk+ (zk+1 )∥
+≤ ω2 · diam(Y )
+
+1
+2θ −1
+
+(19)
+
+· ∥yk − yk+ (zk+1 )∥.
+
+It follows that
+Φrk − Φrk+1 ≥
+
+3
+∥ x k − x k +1 ∥ 2 +
+8λ
+
+
+
+1−2θ
+1
+− 14rβω22 · diam(Y ) θ
+8α
+
+
+
+∥yk − yk+ (zk+1 )∥2 +
+
+4r k
+∥ z − z k +1 ∥ 2 .
+7β
+
+2θ −1
+
+Since β ≤
+
+diam(Y ) θ
+224αrω22
+
+, we have
+
+Φrk − Φrk+1 ≥
+
+3
+1
+4r
+∥ x k − x k +1 ∥ 2 +
+∥yk − yk+ (zk+1 )∥2 + ∥zk − zk+1 ∥2 .
+8λ
+16α
+7β
+
+The desired result can then be obtained by following a similar argument as that in the paragraph
+proceeding (18).
+When the KŁ exponent θ = 0, we can apply Proposition 5.3(a) to derive the inequality (19) with
+
+21
+
+θ and ω2 being replaced by 12 and ω1 , respectively. The desired result then follows by adapting the
+argument in the preceding paragraph.
+■
+
+5.5
+
+Phase Transition Phenomenon
+
+Theorem 5.1 shows that smoothed PLDA achieves the optimal iteration complexity of O(ϵ−2 )
+when the KŁ exponent of the dual problem lies in [0, 12 ]. What is more, it reveals a surprising
+phase transition phenomenon at the boundary θ = 21 , where the iteration complexity of the method
+changes. Such a phenomenon can be explained using the dual error bound we developed in
+Proposition 5.3, which characterizes the inherent tradeoff between the primal and dual updates.
+Indeed, such an error bound aims to control the negative term in the basic descent estimate in
+Proposition 5.1. The “degree” of this control depends on the KŁ exponent of the dual problem,
+which decides the final iteration complexity of our method. Let us consider the two regimes
+separately.
+1. When θ ∈ (0, 12 ], the primal update dominates the optimization process as the dual problem
+is already nice enough. Conceptually, since the primal update still requires the solution of
+a strongly convex problem, we cannot surpass the optimal iteration complexity of O(ϵ−2 ).
+Quantitatively, the dual update yields a faster decrease in the Lyapunov function value than
+the primal one, as we have
+1
+
+∥ xr (y(z), z) − xr (y+ (z), z)∥ ≤ ω2 ∥y − y+ (z)∥ 2θ .
+Thus, the main bottleneck in the basic descent estimate is the three positive quantities, and we
+are only able to achieve an iteration complexity of O(ϵ−2 ) by using the following sufficient
+decrease inequality:
+
+
+Φrk − Φrk+1 = Ω ∥ x k − x k+1 ∥2 + ∥yk − yk+ (zk+1 )∥2 + ∥zk − zk+1 ∥2 .
+2. When θ ∈ ( 12 , 1), the dual update dominates the optimization process. This is because the
+growth condition of the dual problem is worse compared to that of the strongly convex
+function in the primal update. Quantitatively, the dual update yields a slower decrease in the
+Lyapunov function value than the primal one. When we incorporate the dual error bound
+into the basic descent estimate, it becomes evident that the main challenge lies in managing
+1
+the quantity ∥yk − yk+ (zk+1 )∥ θ . In order to effectively balance the three positive quantities in
+the basic descent estimate, it is necessary to optimally set β = O(ϵ4θ ) in our proof of Theorem
+5.1.
+The underlying insight of the aforementioned phase transition phenomenon is that the overall
+iteration complexity of smoothed PLDA is determined by the slower of the primal and dual updates.
+As we have previously discussed, the dual error bound in Proposition 5.3 offers an effective and
+theoretically justified approach for balancing the primal and dual updates. It is thus natural to ask
+whether the primal-dual relationship within our dual error bound is optimal or not.
+While a complete answer to this question remains elusive, we now show that an approach
+different from the one we used in Section 5.3 will lead to a dual error bound that gives suboptimal
+
+22
+
+iteration complexity results. By Lemma A.1 in Appendix A, we know that
+
+∥ xr (y(z), z) − xr (y+ (z), z)∥ ≤ σ2 ∥y(z) − y+ (z)∥
+
+(20)
+
+for any z ∈ Rn (recall that y(z) ∈ argmaxy∈Y dr (y, z) and y+ (z) = projY (y + α∇y F ( xr (y, z), y))).
+This suggests that one may obtain a dual error bound by relating ∥y(z) − y+ (z)∥ to ∥y − y+ (z)∥
+for any y ∈ Y . To implement this approach, we develop the following new KŁ calculus rule for the
+max operator, which is motivated by the definition of y(z) and could be of independent interest.
+Proposition 5.4 (KŁ exponent of max operator). Suppose that Assumption 3.2 holds. Then, for any
+z ∈ Rn , the function −dr (·, z) + ι Y (·) possesses the KŁ property with exponent θ. Specifically, for
+any y ∈ Y and z ∈ Rn , we have
+
+
+′
+
+θ
+
+dist(0, −∇y dr (y, z) + ∂ι Y (y)) ≥ µ max
+dr (y , z) − dr (y, z)
+′
+y ∈Y
+
+.
+
+Proof. Let y ∈ Y and z ∈ Rn be arbitrary. We bound
+dist(0, −∇y dr (y, z) + ∂ι Y (y))
+
+= dist(0, −∇y Fr ( xr (y, z), y, z) + ∂ι Y (y))
+
+θ
+′
+≥ µ max
+F ( xr (y, z), y ) − F ( xr (y, z), y)
+′
+y ∈Y
+
+
+
+r
+= µ max
+F
+(
+x
+(
+y,
+z
+)
+,
+y
+)
++
+∥ xr (y, z) − z∥2 − dr (y, z)
+r
+2
+y′ ∈Y
+
+θ
+n
+o
+r
+′
+2
+≥ µ max
+min F ( x, y ) + ∥ x − z∥ − dr (y, z)
+2
+y′ ∈Y x ∈X
+θ
+
+′
+= µ max
+dr (y , z) − dr (y, z) ,
+′
+′
+
+θ
+
+y ∈Y
+
+where the first equality holds due to the strong concavity of − Fr (·, y, z) and [Rockafellar and
+Wets, 2009, Theorem 10.31], the first inequality follows directly from Assumption 3.2 by taking
+x = xr (y, z), and the second equality follows from the fact that
+n
+o
+r
+r
+dr (y, z) = min F ( x, y) + ∥ x − z∥2 = F ( xr (y, z), y) + ∥ xr (y, z) − z∥2 .
+2
+2
+x ∈X
+
+■
+
+The proof is then complete.
+
+To proceed, we make use of [Drusvyatskiy et al., 2021, Theorem 3.7], which connects the KŁ
+property and the slope error bound. Specifically, let y ∈ Y and z ∈ Rn be arbitrary. By Lemma A.2
+in Appendix A, the function dr (·, z) is differentiable. Thus, the Fréchet and limiting subdifferentials
+of the function −dr (·, z) + ι Y (·) coincide (see, e.g., [Li et al., 2020]), and the slope of this function
+equals dist(0, −∇y dr (·, z) + ∂ι Y (·)) (see, e.g., [Drusvyatskiy et al., 2021]). Consequently, we can
+apply Proposition 5.4, [Drusvyatskiy et al., 2021, Theorem 3.7], and the relative error condition of
+
+23
+
+the projected gradient ascent method to get
+
+
+1− θ
+dist(y+ (z), Y (z)) = O dist θ (0, −∇y dr (y+ (z), z) + ∂ι Y (y+ (z))
+
+
+1− θ
+= O ∥y − y+ (z)∥ θ .
+
+(21)
+
+Combining (21) with (20) yields the bound
+
+
+∥ xr (y(z), z) − xr (y+ (z), z)∥ = O
+
+1− θ
+∥y − y+ (z)∥ θ
+
+
+,
+
+which we shall refer to as the pure dual error bound.
+Let us now compare the exponents of the dual error bound in Proposition 5.3 and the pure dual
+error bound; see Figure 1. When θ ∈ ( 12 , 1), the exponent of the former is smaller; when θ ∈ (0, 12 ],
+the opposite is true. However, as we have noted earlier, the exponent of the dual error bound
+does not affect the final iteration complexity when θ ∈ (0, 12 ], as the primal update dominates the
+optimization process. Thus, we see that for the purpose of studying the iteration complexity of
+smoothed PLDA, the pure dual error bound is inferior to the dual error bound in Proposition 5.3.
+
+Figure 1: Comparison between the dual error bound (Proposition 5.3) and the pure dual error
+bound.
+
+6
+
+Verification of KŁ Property
+
+As we have seen from the last section, the KŁ property (Assumption 3.2) is crucial to establishing the
+iteration complexity of our proposed smoothed PLDA. In this section, we show that Assumption
+3.2 holds when the dual function is linear, i.e., problem (P) takes the form
+n
+o
+min max F ( x, y) = y⊤ G ( x ) ,
+(22)
+x ∈X y∈Y
+
+24
+
+where G : Rn → Rd is an arbitrary mapping and Y (assumed to be nonempty) is a polytope defined
+by
+Y = {y ∈ Rd : ai⊤ y ≤ bi , i ∈ [l ]},
+with l ∈ N and ai ∈ Rd , bi ∈ R for i ∈ [l ].
+Theorem 6.1 (KŁ exponent of linear dual problem). Consider problem (22). Suppose there exists a
+δ > 0 such that for any x ∈ X and y⋆ ( x ) ∈ argmaxy∈Y y⊤ G ( x ), we have λi ( x ) ≥ δ for all i ∈ I( x ),
+where I( x ) = {i : ai⊤ y⋆ ( x ) = bi } ⊆ [l ] is the active index set and λi ( x ) is the dual variable
+associated with the constraint ai⊤ y − bi ≤ 0 for i ∈ [l ]. Then, Assumption 3.2 holds with θ = 0.
+Proof. Our goal is to show that there exists a µ > 0 satisfying
+for all x ∈ X , y ∈ Y \ Y ⋆ ( x ),
+
+dist(0, − G ( x ) + ∂ι Y (y)) ≥ µ
+
+
+where Y ⋆ ( x ) = argmaxy′ ∈Y F ( x, y′ ) = y ∈ Y : maxy′ ∈Y F ( x, y′ ) ≤ F ( x, y) . In view of the equivalence between the weak sharp minimum property and the KŁ property with exponent θ = 0 for
+convex functions [Bolte et al., 2017, Theorem 5], it suffices to show that
+µ · dist (y, Y ⋆ ( x )) ≤ max
+F ( x, y′ ) − F ( x, y)
+′
+y ∈Y
+
+for all x ∈ X , y ∈ Y .
+
+Towards that end, let x ∈ X be arbitrary and consider the following linear programming problem:
+max
+
+F ( x, y′ )
+
+s. t.
+
+ai⊤ y′ − bi ≤ 0,
+
+y ′ ∈Rd
+
+(23)
+i ∈ [ l ].
+
+For any ȳ ∈ Y ⋆ ( x ), using the KKT condition of (23), we can find λi ( x ) ≥ 0 for i ∈ [l ] such that
+
+ − G ( x ) + ∑l
+
+i =1 λi ( x ) ai = 0,
+
+ λ ( x ) · ( a⊤ ȳ − b ) = 0,
+i
+
+i
+
+i
+
+(24)
+
+i ∈ [ l ].
+
+
+Moreover, if we let L( x ) := y′ ∈ Rd : (λi ( x ) ai )⊤ y′ = λi ( x )bi , i ∈ [l ] , then Y ∩ L( x ) = Y ⋆ ( x ).
+Now, observe that as x varies over X , there are at most 2l different sets of active constraints
+in problem (23). This, together with the complementarity condition in (24), implies that there are
+at most 2l different polyhedra in the set {L( x ) : x ∈ X }. Thus, by the linear regularity property
+of polyhedral sets [Bauschke and Borwein, 1996, Corollary 5.26], there exists an absolute constant
+γ0 > 0 such that for all y ∈ Y ,
+dist(y, Y ⋆ ( x )) = dist(y, Y ∩ L( x )) ≤ γ0 · dist(y, L( x )).
+
+(25)
+
+Similarly, by Hoffman’s error bound [Hoffman, 2003], there exists an absolute constant γ1 > 0 such
+that for all y ∈ Y ,
+dist(y, L( x )) ≤ γ1 ·
+
+∑
+
+ai⊤ y − bi = γ1 ·
+
+λi ( x )>0
+
+1
+λi ( x ) · ( ai⊤ y − bi ) .
+λ
+(
+x
+)
+λ ( x )>0 i
+
+∑
+
+i
+
+25
+
+(26)
+
+Since λi ( x ) ≥ δ if λi ( x ) ̸= 0 by assumption, we get from (25) and (26) that
+dist (y, Y ⋆ ( x )) ≤
+
+γ l
+·
+|λi ( x ) · ( ai⊤ y − bi )|,
+δ i∑
+=1
+
+(27)
+
+where γ := γ0 γ1 . In addition, we have
+l
+
+l
+
+∑ |λi (x) · (ai⊤ y − bi )| = − ∑ λi (x) · (ai⊤ y − bi )
+
+i =1
+
+= −y
+
+i =1
+
+⊤
+
+(28)
+
+l
+
+∑
+
+G(x) +
+λi ( x ) · ai⊤ ȳ = − F ( x, y) + max
+F ( x, y′ ),
+′ ∈Y
+y
+i =1
+
+where the second and last equalities follow from (24). Putting (27) and (28) together yields
+µ · dist (y, Y ⋆ ( x )) ≤ max
+F ( x, y′ ) − F ( x, y)
+′
+y ∈Y
+
+for all y ∈ Y , where µ = γδ . The proof is then complete.
+
+■
+
+Corollary 6.1 (Max-structured problem). Consider problem (22), where Y = {y ∈ Rd : ∑id=1 yi =
+1, y ≥ 0} is the standard simplex. Suppose there exists a δ > 0 such that for all x ∈ X and j ∈ I( x ),
+max Gi ( x ) ≥ Gj ( x ) + δ.
+i ∈[d]
+
+(29)
+
+Then, Assumption 3.2 holds with θ = 0.
+Proof. Let x ∈ X and y⋆ ( x ) ∈ argmaxy∈Y y⊤ G ( x ) be arbitrary. Since Y is the standard simplex, the
+KKT condition (24) implies that
+G ( x ) = (u( x ) − λ1 ( x ), . . . , u( x ) − λd ( x )),
+where λi ( x ) ≥ 0 (resp., u( x ) ∈ R) is the dual variable associated with the constraint yi ≥ 0 for
+i ∈ [d] (resp., ∑id=1 yi = 1). If yi⋆ ( x ) > 0 for some i ∈ [d], then λi ( x ) = 0, which implies that
+maxi∈[d] Gi ( x ) = u( x ). On the other hand, condition (29) implies that for any j ∈ [d] with y⋆j ( x ) = 0,
+we have
+λ j ( x ) = u( x ) − (u( x ) − λ j ( x )) = max Gi ( x ) − Gj ( x ) ≥ δ.
+i ∈[d]
+
+Therefore, by applying Theorem 6.1, we conclude that problem (22) satisfies Assumption 3.2 with
+θ = 0.
+■
+Remark 6.1. (i) The results in Theorem 6.1 and Corollary 6.1, which require minimal assumption on
+the mapping G, concern the KŁ exponent of problem (22) and do not depend on the algorithm used
+to solve the problem. However, if we are interested in solving problem (22) using our smoothed
+PLDA algorithm, then the mapping G needs to possess additional structure, so that the objective
+function F satisfies Assumption 3.1. In particular, if Y is an arbitrary polytope, then the mapping
+G should be continuously differentiable and have a Lipschitz continuous Jacobian. If Y is the
+standard simplex (which is the case in the max-structured problem), then the mapping G can take
+the more general form G ( x ) = (h1 (c1 ( x )), . . . , hd (cd ( x ))), where hi : Rm → R is convex Lipschitz
+26
+
+and ci : Rn → Rm is continuously differentiable with a Lipschitz continuous Jacobian for i ∈ [d]. (ii)
+If the assumptions in Theorem 6.1 and Corollary 6.1 hold only locally around every GS of problem
+(22), then it is still possible to show that Assumption 3.2 holds with θ = 0 locally around every GS
+of problem (22). Such a local property is already sufficient to yield a convergence rate guarantee
+similar to that in Theorem 5.1 for smoothed PLDA when applied to problem (22); cf. Remark 5.3(ii).
+(iii) The work [Zhang et al., 2020] establishes a dual error bound for the max-structured problem
+under the assumptions that the primal function satisfies the gradient Lipschitz continuity condition
+and certain strict complementarity condition (see [Zhang et al., 2020, Assumption 3.5]) holds. It can
+be shown that the latter implies condition (29) in Corollary 6.1. However, it should be noted that
+the proof technique used in [Zhang et al., 2020] cannot be extended to the nonsmooth, possibly
+even discontinuous, setting considered here.
+
+7
+
+Quantitative Relationships among Different Stationarity Concepts
+
+A fundamental question in the study of minimax optimization is how to define the concept of
+stationarity. One approach is to consider various natural optimality conditions of the minimax problem and extract from them the corresponding stationarity concepts. In the nonconvex-nonconcave
+setting, the different stationarity concepts obtained via this approach may not coincide, and their
+relationships are still not well understood. In this section, we aim to elucidate the relationships
+among several well-known stationarity concepts for problem (P). Interestingly, the dual error
+bound we developed in Corollary 5.1 plays an important role in obtaining our results.
+To begin, let us consider the following exact stationarity concepts for problem (P):
+Definition 7.1 (see, e.g., [Jin et al., 2020, Razaviyayn et al., 2020]). The point ( x ⋆ , y⋆ ) ∈ X × Y is
+called a
+(a) minimax point (MM) of problem (P) if
+F ( x ⋆ , y) ≤ F ( x ⋆ , y⋆ ) ≤ max
+F ( x, y′ )
+′
+y ∈Y
+
+for any ( x, y) ∈ X × Y ;
+
+(b) game-stationary point (GS) of problem (P) if
+0 ∈ ∂ x F ( x ⋆ , y⋆ ) + ∂ι X ( x ⋆ )
+
+and
+
+0 ∈ −∇y F ( x ⋆ , y⋆ ) + ∂ι Y (y⋆ ).
+
+Furthermore, the point x ⋆ ∈ X is called an
+(c) optimization-stationary point (OS) of problem (P) if
+
+
+⋆
+0 ∈ ∂( f + ι X )( x ) = ∂ max F (·, y) + ι X ( x ⋆ ).
+y∈Y
+
+The extreme value theorem guarantees the existence of an MM when X is compact, even if
+F (·, ·) is nonconvex-nonconcave. In addition, the weak convexity of F (·, y) and − F ( x, ·) for any
+x ∈ X and y ∈ Y ensures the existence of a GS [Pang and Razaviyayn, 2016, Proposition 4.2].
+However, it is worth noting that finding an MM of a nonconvex-nonconcave optimization problem
+is hard, as it includes the task of finding a global maximum of a nonconcave function as special
+
+27
+
+case. Also, since most applications in machine learning, such as GANs and adversarial training,
+involve sequential games, the optimization-stationarity concept may be more attractive.
+While the above definition of OS is standard, it only characterizes the primal variable x. As
+such, the concept of OS is not directly comparable to that of MM or GS. To circumvent this difficulty,
+we introduce the concept of an extended OS (eOS). Specifically, the point ( x ⋆ , y⋆ ) ∈ X × Y is called
+an eOS of problem (P) if x ⋆ is an OS and F ( x ⋆ , y) ≤ F ( x ⋆ , y⋆ ) for any y ∈ Y . From Definition 7.1,
+we can immediately conclude that every MM is an eOS. To gain some intuition on the possible
+relationships among the three types of stationarity points MM, GS, and eOS, it is instructive to
+consider the following example.
+
+eOS GS MM
+
+GS
+
+MM
+
+eOS MM GS
+
+eOS
+
+( a)
+
+(b)
+
+(c)
+
+Figure 2: Possible relationships among the three types of stationarity points MM, GS, and eOS:
+(a) F ( x, y) = x3 − 2xy − y2 with X × Y = [−1, 1] × [−1, 1]; (b) F ( x, y) = sin( x )y with X × Y =
+[− π2 , π2 ] × [−1, 1]; (c) F ( x, y) = xy with X × Y = R × [−1, 1].
+Example 7.1. The following instances of problem (P) give rise to the relationships among MM, GS,
+and eOS shown in Figure 2.
+(a) If F ( x, y) = x3 − 2xy − y2 and X × Y = [−1, 1] × [−1, 1], then
+
+
+
+
+2 2
+MM = {(−1, 1), (0, 0)} , GS = eOS = (−1, 1), − ,
+, (0, 0) .
+3 3
+(b) If F ( x, y) = sin( x )y and X × Y = [− π2 , π2 ] × [−1, 1], then
+
+ π o
+n π
+MM = {(0, [−1, 1])} , GS =
+− , −1 , (0, 0),
+,1 ,
+2
+
+2π o
+n π
+eOS =
+,1 .
+− , −1 , (0, [−1, 1]),
+2
+2
+(c) If F ( x, y) = xy and X × Y = R × [−1, 1], then
+GS = {(0, 0)} , MM = eOS = {(0, [−1, 1])} .
+As we can see from Figure 2, the set of GS can fail to capture that of MM. Now, in view of the
+hardness of computing an MM, let us focus on expounding the relationship between the concepts of
+game stationarity and optimization stationarity. In fact, we shall address the more general problem
+of relating the approximate versions of these concepts as introduced in Definition 3.1.
+To begin, let x ∈ X be arbitrary. Observe that since f + ι X is L-weakly convex on X (see Fact
+
+28
+
+A.1 in Appendix A) and r > L by assumption, we have
+
+
+
+≤ r prox 1 f +ιX ( x ) − x ;
+dist 0, ∂( f + ι X ) prox 1 f +ιX ( x )
+r
+
+r
+
+see, e.g., [Davis and Drusvyatskiy, 2019, Section 2.2]. It follows from Definition 3.1 that for problem
+(P), a 0-OS is an OS. Similarly, since F (·, y) + ι X (·) is L-weakly convex on X for any y ∈ Y , we have
+
+
+
+dist 0, ∂( F (·, y) + ι X ) prox 1 F(·,y)+ιX ( x )
+≤ r prox 1 F(·,y)+ιX ( x ) − x = ∥∇z dr (y, x )∥ ,
+r
+
+r
+
+where the last equality is due to Lemma A.2 in Appendix A. It follows from Definition 3.1 that
+for problem (P), a 0-GS is a GS. Based on the above, we may regard ϵ-OS and ϵ-GS as smoothed
+surrogates of OS and GS, respectively.
+Remark 7.1. When F ( x, ·) is concave for any x ∈ X , each OS x ⋆ has a corresponding GS whose
+x-coordinate is x ⋆ . To be more precise, if x ⋆ is an OS, then we have xr⋆ ( x ⋆ ) = prox 1 f +ιX ( x ⋆ ) = x ⋆ .
+r
+Consequently, for any y ∈ Y , we can bound the game-stationarity measure of ( x ⋆ , y) as
+1
+∥∇z dr (y, x ⋆ )∥ = ∥ xr (y, x ⋆ ) − x ⋆ ∥
+r
+≤ ∥ xr (y, x ⋆ ) − xr (y+ ( x ⋆ ), x ⋆ )∥ + ∥ xr (y+ ( x ⋆ ), x ⋆ ) − xr⋆ ( x ⋆ )∥ + ∥ prox 1 f +ιX ( x ⋆ ) − x ⋆ ∥
+r
+
+⋆
+
+1
+2
+
+⋆
+
+1
+2
+
+≤ σ2 ∥y − y+ ( x )∥ + κ ∥y − y+ ( x )∥
+
+
+1
+= O dist(0, −∇y dr (y, x ⋆ ) + ∂ι Y (y)) + dist 2 (0, −∇y dr (y, x ⋆ ) + ∂ι Y (y)) ,
+where the second inequality follows from Lemma A.1, Lemma D.1, and the fact that prox 1 f +ιX ( x ⋆ ) =
+r
+x ⋆ , and the last equality is due to [Li and Pong, 2018, Lemma 4.1] and Lemma A.2 in Appendix A.
+Now, observe that
+n
+o
+r
+max dr (y, x ⋆ ) = max min F ( x, y) + ∥ x − x ⋆ ∥2
+2
+y∈Y
+y∈Y x ∈X
+n
+o
+r
+= min max F ( x, y) + ∥ x − x ⋆ ∥2 = max F ( x ⋆ , y),
+2
+x ∈X y∈Y
+y∈Y
+where the second equality is due to the convexity of Fr (·, y, x ⋆ ) for any y ∈ Y (recall that r > L by
+assumption) and concavity of F ( x, ·) for any x ∈ X , and the last equality is from prox 1 f +ιX ( x ⋆ ) =
+r
+x ⋆ . Since an optimal solution y⋆ ( x ⋆ ) of the above problem satisfies
+0 ∈ −∇y dr (y⋆ ( x ⋆ ), x ⋆ ) + ∂ι Y (y⋆ ( x ⋆ )) = −∇y F ( x ⋆ , y⋆ ( x ⋆ )) + ∂ι Y (y⋆ ( x ⋆ ))
+and thus also ∥∇z dr (y⋆ ( x ⋆ ), x ⋆ )∥ = 0, we conclude that ( x ⋆ , y⋆ ( x ⋆ )) is a GS.
+Now, let us state the main result in this section, which establishes a quantitative, algorithmindependent relationship between the ϵ-game-stationarity and ϵ-optimization-stationarity concepts
+for any ϵ ∈ [0, 1). The key tool used is the alternative dual error bound (Corollary 5.1) presented in
+Section 5.3.
+Theorem 7.1. Suppose that ( x, y) ∈ X × Y is an ϵ-GS of problem (P) for some ϵ ∈ [0, 1). Then, the
+point x is
+1
+
+(a) (KŁ exponent θ ∈ [0, 1)): an O(ϵmin{1, 2θ } )-OS of problem (P);
+29
+
+1
+
+(b) (Concave): an O(ϵ 2 )-OS of problem (P).
+Proof. For case (a), we first compute
+
+∥ prox 1 f +ιX ( x ) − x ∥ = ∥ xr⋆ ( x ) − x ∥
+r
+
+≤ ∥ xr⋆ ( x ) − xr (y+ ( x ), x )∥ + ∥ xr (y+ ( x ), x ) − xr (y, x )∥ + ∥ xr (y, x ) − x ∥
+1
+(30)
+≤ ω ∥y − y+ ( x )∥γ + σ2 ∥y − y+ ( x )∥ + ∥∇z dr (y, x )∥,
+r
+where the last inequality follows from Corollary 5.1, Lemma A.1, and Lemma A.2 with ω being
+1
+equal to ω2 (resp., ω1 ) and γ being equal to 2θ
+(resp., 1) when θ ∈ (0, 1) (resp., θ = 0).
+Next, we estimate ∥y − y+ ( x )∥ in terms of the game-stationarity measure of ( x, y). Let y# ( x ) :=
+projY (y + α∇y F ( x, y)). By [Li and Pong, 2018, Lemma 4.1], we have
+
+∥y − y# ( x )∥ ≤ dist(0, −∇y F ( x, y) + ∂ι Y (y)).
+Moreover, as Y is a convex set, we have
+
+∥y# ( x ) − y+ ( x )∥
+
+
+= ∥ projY y + α∇y F ( x, y) − projY y + α∇y F ( xr (y, x ), y) ∥
+
+≤ α∥∇y F ( x, y) − ∇y F ( xr (y, x ), y)∥
+≤ αL∥ xr (y, x ) − x ∥,
+where the first inequality holds due to the nonexpansiveness of projY and the second inequality is
+due to the L-Lipschitz continuity of ∇y F (·, y) on X . Putting the above together yields
+
+∥y − y+ ( x )∥ ≤ ∥y − y# ( x )∥ + ∥y# ( x ) − y+ ( x )∥
+≤ dist(0, −∇y F ( x, y) + ∂ι Y (y)) + αL∥ xr (y, x ) − x ∥.
+
+(31)
+
+Since ( x, y) ∈ X × Y is an ϵ-GS, we have
+
+∥∇z dr (y, x )∥ ≤ ϵ and dist(0, −∇y F ( x, y) + ∂ι Y (y)) ≤ ϵ.
+It follows that the optimization-stationarity measure of x can be bounded as
+
+∥ prox 1 f +ιX ( x ) − x ∥
+r
+
+1
+≤ ω ∥y − y+ ( x )∥γ + σ2 ∥y − y+ ( x )∥ + ∥∇z dr (y, x )∥
+r
+
+γ
+αL
+≤ ω dist(0, −∇y F ( x, y) + ∂ι Y (y)) +
+∥∇z dr (y, x )∥
+r
+
+
+αL
+1
+∥∇z dr (y, x )∥ + ∥∇z dr (y, x )∥
++ σ2 dist(0, −∇y F ( x, y) + ∂ι Y (y)) +
+r
+r
+
+γ
+
+
+1
+αL
+ϵ
+αL
+≤ ω 1+
+ϵγ + σ2 1 +
+ϵ + = O(ϵmin{1, 2θ } ),
+r
+r
+r
+where the first inequality follows from (30) and the second from (31). This implies that x is an
+1
+O(ϵmin{1, 2θ } )-OS of problem (P).
+30
+
+Now, for case (b), we can apply Lemma D.1 to derive the inequality (30) with ω and γ being
+√
+replaced by κ and 12 , respectively. The remainder of the proof follows the same argument as that
+for case (a).
+■
+Remark 7.2. Theorem 7.1 expands on the findings of Propositions 4.11 and 4.12 in [Lin et al., 2020a]
+by covering a broader range of scenarios. Specifically, it applies to settings where (i) X is not
+necessarily the entire space Rn ; (ii) the primal function is nonsmooth or lacks gradient Lipschitz
+continuity; (iii) the dual problem may not be concave and only satisfies the KŁ property with
+exponent θ. Furthermore, our results apply to the problems studied in [Zhang et al., 2020, Yang
+et al., 2022].
+
+8
+
+Closing Remarks
+
+In this paper, we proposed smoothed PLDA for solving a class of nonsmooth composite nonconvexnonconcave problems. When the dual function is concave, we showed that our algorithm can
+find both an ϵ-GS and an ϵ-OS of the problem in O(ϵ−4 ) iterations, which is a first step towards
+matching the complexity results for smooth minimax problems. Moreover, when the dual problem
+possesses the KŁ property with exponent θ ∈ [0, 1), we showed that our algorithm has an iteration
+complexity of O(ϵ−2 max{2θ,1} ). As it turns out, this complexity is determined by the slower of
+the primal and dual updates in smoothed PLDA and reveals an interesting phase transition
+phenomenon: When θ ∈ [0, 12 ], the primal update, which involves solving a strongly convex
+problem, dominates. As such, we cannot break the optimal iteration complexity of O(ϵ−2 ). On the
+other hand, when θ ∈ ( 12 , 1), the dual update dominates and explicitly depends on θ, resulting in
+an iteration complexity of O(ϵ−4θ ). The insights gained from our analysis suggest a new algorithm
+design principle—namely, primal-dual balancing—which holds promise for the design of more
+efficient algorithms in the context of minimax optimization.
+Our work suggests several directions for further study. We mention some of them here.
+(a) Extend our algorithm and its analysis to the stochastic setting to benefit modern machine
+learning tasks.
+(b) Investigate the lower complexity bounds of first-order methods for nonconvex-KŁ problems
+and their dependence on the KŁ exponent θ. We conjecture that our proposed smoothed
+PLDA already has the optimal complexity, at least in terms of the dependence on θ.
+(c) Identify additional structured nonconvex-nonconcave problems that satisfy the KŁ property
+and characterize their KŁ exponents.
+
+References
+M. Arjovsky, S. Chintala, and L. Bottou. Wasserstein generative adversarial networks. In Proceedings
+of the 34th International Conference on Machine Learning (ICML 2017), pages 214–223. PMLR, 2017.
+H. Attouch, J. Bolte, P. Redont, and A. Soubeyran. Proximal alternating minimization and projection
+methods for nonconvex problems: An approach based on the Kurdyka-Łojasiewicz inequality.
+Mathematics of Operations Research, 35(2):438–457, 2010.
+
+31
+
+H. Attouch, J. Bolte, and B. F. Svaiter. Convergence of descent methods for semi-algebraic and
+tame problems: Proximal algorithms, forward–backward splitting, and regularized Gauss–Seidel
+methods. Mathematical Programming, 137(1):91–129, 2013.
+J.-Y. Audibert and O. Catoni. Robust linear least squares regression. The Annals of Statistics, 39(5):
+2766–2794, 2011.
+B. Barazandeh and M. Razaviyayn. Solving non-convex non-differentiable min-max games using
+proximal gradient method. In Proceedings of the 2020 IEEE International Conference on Acoustics,
+Speech, and Signal Processing, pages 3162–3166. IEEE, 2020.
+H. H. Bauschke and J. M. Borwein. On projection algorithms for solving convex feasibility problems.
+SIAM Review, 38(3):367–426, 1996.
+D. Bertsimas, D. B. Brown, and C. Caramanis. Theory and applications of robust optimization.
+SIAM Review, 53(3):464–501, 2011.
+J. Blanchet, P. W. Glynn, J. Yan, and Z. Zhou. Multivariate distributionally robust convex regression
+under absolute error loss. In Advances in Neural Information Processing Systems 32, 2019a.
+J. Blanchet, Y. Kang, and K. Murthy. Robust Wasserstein profile inference and applications to
+machine learning. Journal of Applied Probability, 56(3):830–857, 2019b.
+J. Bolte, A. Daniilidis, O. Ley, and L. Mazet. Characterizations of Łojasiewicz inequalities and
+applications. Transactions of the American Mathematical Society, 362(6):3319–3363, 2010.
+J. Bolte, T. P. Nguyen, J. Peypouquet, and B. W. Suter. From error bounds to the complexity of
+first-order descent methods for convex functions. Mathematical Programming, 165(2):471–507,
+2017.
+R. I. Boţ and A. Böhm. Alternating proximal-gradient steps for (stochastic) nonconvex-concave
+minimax problems. SIAM Journal on Optimization, 33(3):1884–1913, 2023.
+S. Bubeck. Convex optimization: Algorithms and complexity. Foundations and Trends® in Machine
+Learning, 8(3-4):231–357, 2015.
+Y. Carmon, J. C. Duchi, O. Hinder, and A. Sidford. Lower bounds for finding stationary points I.
+Mathematical Programming, 184(1):71–120, 2020.
+C. Cartis, N. I. M. Gould, and P. L. Toint. On the evaluation complexity of composite function minimization with applications to nonconvex nonlinear programming. SIAM Journal on Optimization,
+21(4):1721–1739, 2011.
+Z. Chen, Y. Zhou, T. Xu, and Y. Liang. Proximal gradient descent-ascent: Variable convergence
+under KŁ geometry. In Proceedings of the 9th of International Conference on Learning Representations
+(ICLR 2021), 2021.
+L. Collins, A. Mokhtari, and S. Shakkottai. Task-robust model-agnostic meta-learning. In Advances
+in Neural Information Processing Systems 33, 2020.
+
+32
+
+Z. Cranko, Z. Shi, X. Zhang, R. Nock, and S. Kornblith. Generalised Lipschitz regularisation equals
+distributional robustness. In Proceedings of the 38th International Conference on Machine Learning
+(ICML 2021), pages 2178–2188. PMLR, 2021.
+Y. Cui and J.-S. Pang. Modern Nonconvex Nondifferentiable Optimization. MOS-SIAM Series on Optimization. Society for Industrial and Applied Mathematics and the Mathematical Optimization
+Society, Philadelphia, 2022.
+C. Daskalakis, S. Skoulakis, and M. Zampetakis. The complexity of constrained min-max optimization. In Proceedings of the 53rd Annual ACM SIGACT Symposium on Theory of Computing, pages
+1466–1478, 2021.
+D. Davis and D. Drusvyatskiy. Stochastic model-based minimization of weakly convex functions.
+SIAM Journal on Optimization, 29(1):207–239, 2019.
+D. Drusvyatskiy and A. S. Lewis. Error bounds, quadratic growth, and linear convergence of
+proximal methods. Mathematics of Operations Research, 43(3):919–948, 2018.
+D. Drusvyatskiy and C. Paquette. Efficiency of minimizing compositions of convex functions and
+smooth maps. Mathematical Programming, 178:503–558, 2019.
+D. Drusvyatskiy, A. D. Ioffe, and A. S. Lewis. Nonsmooth optimization using Taylor-like models:
+Error bounds, convergence, and termination criteria. Mathematical Programming, 185(1):357–383,
+2021.
+P. Frankel, G. Garrigos, and J. Peypouquet. Splitting methods with variable metric for KurdykaŁojasiewicz functions and general convergence rates. Journal of Optimization Theory and Applications, 165(3):874–900, 2015.
+R. Gao, X. Chen, and A. J. Kleywegt. Wasserstein distributionally robust optimization and variation
+regularization. Operations Research, 72(3):1177–1191, 2024.
+I. Goodfellow, J. Pouget-Abadie, M. Mirza, B. Xu, D. Warde-Farley, S. Ozair, A. Courville, and
+Y. Bengio. Generative adversarial networks. Communications of the ACM, 63(11):139–144, 2020.
+A. J. Hoffman. On approximate solutions of systems of linear inequalities. Journal of Research of the
+National Bureau of Standards, pages 174–176, 2003.
+Y. Hu, C. Li, and X. Yang. On convergence rates of linearized proximal algorithms for convex
+composite optimization with applications. SIAM Journal on Optimization, 26(2):1207–1235, 2016.
+Y. Hu, C. Li, J. Wang, X. Yang, and L. Zhu. Linearized proximal algorithms with adaptive stepsizes
+for convex composite optimization with applications. Applied Mathematics & Optimization, 87(3):
+52, 2023.
+Z. Hu and L. J. Hong. Kullback-Leibler divergence constrained distributionally robust optimization.
+Available at Optimization Online, 1(2):9, 2013.
+F. Huang, X. Wu, and H. Huang. Efficient mirror descent ascent methods for nonsmooth minimax
+problems. In Advances in Neural Information Processing Systems 34, 2021.
+
+33
+
+C. Jin, P. Netrapalli, and M. Jordan. What is local optimality in nonconvex-nonconcave minimax
+optimization? In Proceedings of the 37th of International Conference on Machine Learning (ICML
+2020), pages 4880–4889. PMLR, 2020.
+D. Levy, Y. Carmon, J. C. Duchi, and A. Sidford. Large-scale methods for distributionally robust
+optimization. In Advances in Neural Information Processing Systems 33, 2020.
+A. S. Lewis and S. J. Wright. A proximal method for composite minimization. Mathematical
+Programming, 158:501–546, 2016.
+G. Li and T. K. Pong. Calculus of the exponent of Kurdyka-Łojasiewicz inequality and its applications to linear convergence of first-order methods. Foundations of Computational Mathematics, 18
+(5):1199–1232, 2018.
+H. Li, Y. Tian, J. Zhang, and A. Jadbabaie. Complexity lower bounds for nonconvex-stronglyconcave min-max optimization. In Advances in Neural Information Processing Systems 34, 2021.
+J. Li, A. M.-C. So, and W.-K. Ma. Understanding notions of stationarity in nonsmooth optimization:
+A guided tour of various constructions of subdifferential for nonsmooth functions. IEEE Signal
+Processing Magazine, 37(5):18–31, 2020.
+T. Lin, C. Jin, and M. Jordan. On gradient descent ascent for nonconvex-concave minimax problems.
+In Proceedings of the 37th International Conference on Machine Learning (ICML 2020), pages 6083–6093.
+PMLR, 2020a.
+T. Lin, C. Jin, and M. Jordan. Near-optimal algorithms for minimax optimization. In Proceedings of
+the 33rd Annual Conference on Learning Theory (COLT 2020), pages 2738–2779. PMLR, 2020b.
+T. Lin, C. Jin, and M. Jordan. Two-timescale gradient descent ascent algorithms for nonconvex
+minimax optimization. arXiv preprint arXiv:2408.11974, 2024.
+S. Lu, I. Tsaknakis, M. Hong, and Y. Chen. Hybrid block successive approximation for onesided non-convex min-max problems: Algorithms and applications. IEEE Transactions on Signal
+Processing, 68:3676–3691, 2020.
+Z.-Q. Luo and P. Tseng. Error bounds and convergence analysis of feasible descent methods: A
+general approach. Annals of Operations Research, 46(1):157–178, 1993.
+A. Madry, A. Makelov, L. Schmidt, D. Tsipras, and A. Vladu. Towards deep learning models
+resistant to adversarial attacks. In International Conference on Learning Representations, 2018.
+M. Mohri, G. Sivek, and A. T. Suresh. Agnostic federated learning. In Proceedings of the 36th
+International Conference on Machine Learning (ICML 2019), pages 4615–4625. PMLR, 2019.
+H. Namkoong and J. C. Duchi. Stochastic gradient methods for distributionally robust optimization
+with f -divergences. In Advances in Neural Information Processing Systems 29, 2016.
+Y. Nesterov. Modified Gauss-Newton scheme with worst case guarantees for global performance.
+Optimization Methods and Software, 22(3):469–483, 2007.
+
+34
+
+M. Nouiehed, M. Sanjabi, T. Huang, J. D. Lee, and M. Razaviyayn. Solving a class of non-convex
+min-max games using iterative first order methods. In Advances in Neural Information Processing
+Systems 32, 2019.
+D. M. Ostrovskii, A. Lowy, and M. Razaviyayn. Efficient search of first-order Nash equilibria in
+nonconvex-concave smooth min-max problems. SIAM Journal on Optimization, 31(4):2508–2538,
+2021.
+J.-S. Pang and M. Razaviyayn. A unified distributed algorithm for non-cooperative games. In
+S. Cui, A. O. Hero, III, Z.-Q. Luo, and J. M. Moura, editors, Big Data over Networks, chapter 4.
+Cambridge University Press, 2016.
+B. T. Polyak. Gradient methods for the minimisation of functionals. USSR Computational Mathematics
+and Mathematical Physics, 3(4):864–878, 1963.
+H. Rafique, M. Liu, Q. Lin, and T. Yang. Weakly-convex–concave min–max optimization: Provable
+algorithms and applications in machine learning. Optimization Methods and Software, 37(3):
+1087–1121, 2022.
+H. Rahimian and S. Mehrotra. Frameworks and results in distributionally robust optimization. Open Journal of Mathematical Optimization, 3:article no. 4, 2022. URL https://ojmo.
+centre-mersenne.org/articles/10.5802/ojmo.15/.
+M. Razaviyayn, T. Huang, S. Lu, M. Nouiehed, M. Sanjabi, and M. Hong. Nonconvex min-max
+optimization: Applications, challenges, and recent theoretical advances. IEEE Signal Processing
+Magazine, 37(5):55–66, 2020.
+R. T. Rockafellar and S. Uryasev. Optimization of conditional value-at-risk. Journal of Risk, 2:21–42,
+2000.
+R. T. Rockafellar and R. J.-B. Wets. Variational Analysis, volume 317 of Grundlehren der mathematischen
+Wissenschaften. Springer Science & Business Media, second edition, 2009.
+S. Shafieezadeh-Abadeh, D. Kuhn, and P. M. Esfahani. Regularization via mass transportation.
+Journal of Machine Learning Research, 20(103):1–68, 2019.
+S. Shalev-Shwartz and Y. Wexler. Minimizing the maximal loss: How and why. In Proceedings of the
+33rd International Conference on Machine Learning (ICML 2016), pages 793–801. PMLR, 2016.
+A. Sinha, H. Namkoong, and J. Duchi. Certifying some distributional robustness with principled
+adversarial training. In Proceedings of the 6th International Conference on Learning Representations
+(ICLR 2018), 2018.
+M. Sion. On general minimax theorems. Pacific Journal of Mathematics, 8(1):171–176, 1958.
+K. K. Thekumparampil, P. Jain, P. Netrapalli, and S. Oh. Efficient algorithms for smooth minimax
+optimization. In Advances in Neural Information Processing Systems 32, 2019.
+Z. Xu, H. Zhang, Y. Xu, and G. Lan. A unified single-loop alternating gradient projection algorithm
+for nonconvex–concave and convex–nonconcave minimax problems. Mathematical Programming,
+201:635–706, 2023.
+35
+
+J. Yang, S. Zhang, N. Kiyavash, and N. He. A catalyst framework for minimax optimization. In
+Advances in Neural Information Processing Systems 33, 2020.
+J. Yang, A. Orvieto, A. Lucchi, and N. He. Faster single-loop algorithms for minimax optimization
+without strong concavity. In Proceedings of the 25th International Conference on Artificial Intelligence
+and Statistics (AISTATS 2022), pages 5485–5517. PMLR, 2022.
+J. Zhang and Z.-Q. Luo. A proximal alternating direction method of multiplier for linearly constrained nonconvex minimization. SIAM Journal on Optimization, 30(3):2272–2302, 2020.
+J. Zhang, P. Xiao, R. Sun, and Z. Luo. A single-loop smoothed gradient descent-ascent algorithm
+for nonconvex-concave min-max problems. In Advances in Neural Information Processing Systems
+33, 2020.
+L. Zhang and Z.-H. Zhou. ℓ1 -regression with heavy-tailed distributions. In Advances in Neural
+Information Processing Systems 31, 2018.
+S. Zhang, J. Yang, C. Guzmán, N. Kiyavash, and N. He. The complexity of nonconvex-stronglyconcave minimax optimization. In Proceedings of the 37th Conference on Uncertainty in Artificial
+Intelligence (UAI 2021), pages 482–492. PMLR, 2021.
+Z. Zhou and A. M.-C. So. A unified approach to error bounds for structured convex optimization
+problems. Mathematical Programming, 165(2):689–728, 2017.
+
+36
+
+A
+
+Useful Technical Lemmas
+
+To begin, we introduce the concept of weakly convex functions, which plays an important role in
+our subsequent analysis.
+Definition A.1 (Weak convexity). A function ℓ : Rn → R is said to be ρ-weakly convex on a set
+X ⊆ Rn for some constant ρ ≥ 0 if for any x, y ∈ X and τ ∈ [0, 1], we have
+
+ℓ(τx + (1 − τ )y) ≤ τ ℓ( x ) + (1 − τ )ℓ(y) +
+
+ρτ (1 − τ )
+∥ x − y ∥2 .
+2
+
+The above definition is equivalent to the convexity of the function ℓ(·) + 2 ∥ · ∥2 on X .
+ρ
+
+Definition A.2 (Proximal mapping). Let ℓ : Rn → R ∪ {+∞} be a proper lower-semicontinuous
+function. The proximal mapping of ℓ with parameter µ > 0 at the point x ∈ Rn is defined by
+
+
+1
+2
+∥y − x ∥ .
+proxµℓ ( x ) = argmin ℓ(y) +
+2µ
+y ∈Rn
+By our assumptions on problem (P) (recall that L = Lh Lc and r > L) and [Drusvyatskiy and
+Paquette, 2019, Lemma 3.2 and Lemma 4.2], we have the following useful results:
+Fact A.1. The functions F (·, y) for any y ∈ Y and f are L-weakly convex on X .
+Fact A.2. Let y ∈ Rd and r > 0 be given. For all x, x̄ ∈ X , we have
+
+−
+
+r −1 + L
+− r −1 + L
+∥ x − x̄ ∥2 ≤ F ( x, y) − Fx̄,r ( x, y) ≤
+∥ x − x̄ ∥2 .
+2
+2
+
+Using Definition A.1 and Fact A.1, we can deduce that Fr (·, y, z) is (r − L)-strongly convex for
+any y ∈ Y and z ∈ Rn .
+Lemma A.1 and Lemma A.2 are also essential to our analysis. The proofs of these lemmas are
+similar to those of Lemma B.2 and Lemma B.3 in [Zhang et al., 2020], respectively. For completeness,
+we present the proofs here.
+Lemma A.1. For any y, y′ ∈ Y and z, z′ ∈ Rn , we have
+
+∥ xr (y, z) − xr (y, z′ )∥ ≤ σ1 ∥z − z′ ∥,
+
+(32)
+
+∥ xr⋆ (z) − xr⋆ (z′ )∥ ≤ σ1 ∥z − z′ ∥,
+∥ xr (y, z) − xr (y′ , z)∥ ≤ σ2 ∥y − y′ ∥,
+
+(33)
+(34)
+
+where σ1 := r−r L and σ2 := 2rr−−LL .
+Proof. From the definition of Fr , we know that for any x ∈ X , y ∈ Y , and z, z′ ∈ Rn ,
+Fr ( x, y, z′ ) − Fr ( x, y, z) =
+
+r
+r
+(∥ x − z′ ∥2 − ∥ x − z∥2 ) = (∥z′ ∥2 − 2(z′ − z)⊤ x − ∥z∥2 ).
+2
+2
+
+(35)
+
+Fact A.1 implies that F (·, y) is L-weakly convex for any y ∈ Y . Therefore, for any x ∈ X , y ∈ Y ,
+and z ∈ Rn , we have
+Fr ( x, y, z) − Fr ( xr (y, z), y, z) ≥
+37
+
+r−L
+∥ x − xr (y, z)∥2 .
+2
+
+(36)
+
+Combining (35) and (36) yields
+Fr ( xr (y, z), y, z′ ) − Fr ( xr (y, z′ ), y, z′ )
+
+= Fr ( xr (y, z), y, z′ ) − Fr ( xr (y, z), y, z) + Fr ( xr (y, z), y, z) − Fr ( xr (y, z′ ), y, z)
+− ( Fr ( xr (y, z′ ), y, z′ ) − Fr ( xr (y, z′ ), y, z))
+r
+r−L
+≤ (∥z′ ∥2 − 2(z′ − z)⊤ xr (y, z) − ∥z∥2 ) −
+∥ xr (y, z) − xr (y, z′ )∥2
+2
+2
+r
+− (∥z′ ∥2 − 2(z′ − z)⊤ xr (y, z′ ) − ∥z∥2 )
+2
+r−L
+≤ r (z′ − z)⊤ ( xr (y, z′ ) − xr (y, z)) −
+∥ xr (y, z) − xr (y, z′ )∥2 .
+2
+
+(37)
+
+On the other hand, (36) implies that
+Fr ( xr (y, z), y, z′ ) − Fr ( xr (y, z′ ), y, z′ ) ≥
+
+r−L
+∥ xr (y, z) − xr (y, z′ )∥2 .
+2
+
+Combining this inequality with (37), we get
+
+(r − L)∥ xr (y, z) − xr (y, z′ )∥2 ≤ r (z′ − z)⊤ ( xr (y, z′ ) − xr (y, z)).
+Using the Cauchy-Schwarz inequality, we obtain
+
+∥ xr (y, z) − xr (y, z′ )∥ ≤
+
+r
+∥ z − z ′ ∥.
+r−L
+
+Therefore, we conclude that (32) holds with σ1 = r−r L . Since f = maxy∈Y F (·, y) is also L-weakly
+convex by Fact A.1, we can prove that (33) holds by using a similar argument as above.
+We now proceed to prove (34). Using (36), we have
+r−L
+∥ xr (y, z) − xr (y′ , z)∥2 ,
+2
+r−L
+∥ xr (y, z) − xr (y′ , z)∥2 .
+Fr ( xr (y, z), y′ , z) − Fr ( xr (y′ , z), y′ , z) ≥
+2
+Fr ( xr (y′ , z), y, z) − Fr ( xr (y, z), y, z) ≥
+
+(38)
+(39)
+
+Moreover, by the L-Lipschitz continuity of ∇y Fr ( x, ·, z) for any x ∈ X and z ∈ Rn , we have
+Fr ( xr (y, z), y′ , z) − Fr ( xr (y, z), y, z) ≤⟨∇y Fr ( xr (y, z), y, z), y′ − y⟩ +
+
+L
+∥ y − y ′ ∥2
+2
+
+(40)
+
+L
+∥ y − y ′ ∥2 .
+2
+
+(41)
+
+and
+Fr ( xr (y′ , z), y, z) − Fr ( xr (y′ , z), y′ , z) ≤⟨∇y Fr ( xr (y′ , z), y′ , z), y − y′ ⟩ +
+Incorporating (38)–(41), we obtain
+
+(r − L)∥ xr (y, z) − xr (y′ , z)∥2
+≤ ⟨∇y Fr ( xr (y, z), y, z) − ∇y Fr ( xr (y′ , z), y′ , z), y′ − y⟩ + L∥y − y′ ∥2 .
+
+38
+
+Since ∇y Fr (·, ·, z) = ∇y F (·, ·) is L-Lipschitz for any z ∈ Rn , we have
+
+∥∇y Fr ( xr (y, z), y, z) − ∇y Fr ( xr (y′ , z), y′ , z)∥
+≤ ∥∇y Fr ( xr (y, z), y, z) − ∇y Fr ( xr (y, z), y′ , z)∥ + ∥∇y Fr ( xr (y, z), y′ , z) − ∇y Fr ( xr (y′ , z), y′ , z)∥
+≤ L(∥y − y′ ∥ + ∥ xr (y′ , z) − xr (y, z)∥).
+It follows that
+
+(r − L)∥ xr (y, z) − xr (y′ , z)∥2 ≤ L∥ xr (y′ , z) − xr (y, z)∥ · ∥y − y′ ∥ + 2L∥y − y′ ∥2 .
+Let ζ :=
+
+∥ xr (y,z)− xr (y′ ,z)∥
+. Then, the above inequality gives
+∥y−y′ ∥
+
+L
+2L
+1
+L2
+2L
+ζ+
+≤ ζ2 +
++
+2
+r−L
+(r − L )
+2
+2(r − L )
+(r − L )
+2
+1 2 ( L + 2(r − L))2
+1
+L + 4L(r − L)
+≤
+,
+≤ ζ2 +
+ζ +
+2
+2(r − L )2
+2
+2(r − L )2
+
+ζ2 ≤
+
+where the second inequality holds because ab ≤ 21 ( a2 + b2 ) for any a, b ∈ R. Thus, we get
+
+∥ xr (y, z) − xr (y′ , z)∥ ≤
+
+2r − L
+∥ y − y ′ ∥,
+r−L
+
+which shows that (34) holds with σ2 = 2rr−−LL . The proof is complete.
+
+■
+
+Lemma A.2. The dual potential value function dr is differentiable on Y × Rn with
+
+∇y dr (y, z) = ∇y F ( xr (y, z), y),
+∇z dr (y, z) = ∇z Fr ( xr (y, z), y, z) = r (z − xr (y, z))
+for any y ∈ Y and z ∈ Rn . Moreover, for any y ∈ Y and z ∈ Rn , the gradients ∇y dr (·, z) and
+∇z dr (y, ·) are Lipschitz continuous, i.e.,
+
+∥∇y dr (y′ , z) − ∇y dr (y′′ , z)∥ ≤ Ldr ∥y′ − y′′ ∥ for all y′ , y′′ ∈ Y ,
+∥∇z dr (y, z′ ) − ∇z dr (y, z′′ )∥ ≤ L′dr ∥z′ − z′′ ∥ for all z′ , z′′ ∈ Rn ,
+where Ldr := (σ2 + 1) L and L′dr := (σ1 + 1)r.
+Proof. Since Fr (·, y, z) is strongly convex, Fr ( x, ·, z) is weakly concave, and Fr ( x, y, ·) is strongly
+convex for any x ∈ X , y ∈ Y , and z ∈ Rn , the function
+dr (·, ·) = min Fr ( x, ·, ·)
+x ∈X
+
+is differentiable on Y × Rn due to [Rockafellar and Wets, 2009, Theorem 10.31]. In particular, for
+any y ∈ Y and z ∈ Rn , one has
+
+∇y dr (y, z) = ∇y Fr ( xr (y, z), y, z) = ∇y F ( xr (y, z), y).
+
+39
+
+Using [Drusvyatskiy and Paquette, 2019, Lemma 4.3], we have
+
+∇z dr (y, z) = ∇z Fr ( xr (y, z), y, z) = r (z − prox 1 F(·,y)+ιX (z)) = r (z − xr (y, z)).
+r
+
+It follows that for any y′ , y′′ ∈ Y ,
+
+∥∇y dr (y′ , z) − ∇y dr (y′′ , z)∥
+= ∥∇y Fr ( xr (y′ , z), y′ , z) − ∇y Fr ( xr (y′′ , z), y′′ , z)∥
+≤ ∥∇y Fr ( xr (y′ , z), y′ , z) − ∇y Fr ( xr (y′ , z), y′′ , z)∥ + ∥∇y Fr ( xr (y′ , z), y′′ , z) − ∇y Fr ( xr (y′′ , z), y′′ , z)∥
+≤ L∥y′ − y′′ ∥ + L∥ xr (y′ , z) − xr (y′′ , z)∥
+≤ L∥y′ − y′′ ∥ + Lσ2 ∥y′ − y′′ ∥ ≤ Ldr ∥y′ − y′′ ∥,
+where the third inequality is due to (34). Moreover, we have
+
+∥∇z dr (y, z′ ) − ∇z dr (y, z′′ )∥ = r ∥z′ − xr (y, z′ ) − (z′′ − xr (y, z′′ ))∥
+≤ r ∥z′ − z′′ ∥ + r ∥ xr (y, z′ ) − xr (y, z′′ )∥
+≤ r ∥z′ − z′′ ∥ + rσ1 ∥z′ − z′′ ∥ ≤ L′dr ∥z′ − z′′ ∥,
+where the second inequality is due to (32). The proof is complete.
+
+■
+
+Lemma A.3. For any k ≥ 0, we have
+
+∥yk+1 − yk+ (zk+1 )∥ ≤ η ∥ x k − x k+1 ∥ + σ1 αL∥zk+1 − zk ∥,
+where η := αLζ.
+Proof. We compute
+
+∥yk+1 − yk+ (zk+1 )∥
+= ∥ projY (yk + α∇y F ( x k+1 , yk )) − projY (yk + α∇y F ( xr (yk , zk+1 ), yk ))∥
+≤ ∥yk + α∇y F ( x k+1 , yk ) − (yk + α∇y F ( xr (yk , zk+1 ), yk ))∥
+≤ αL(∥ x k+1 − xr (yk , zk )∥ + ∥ xr (yk , zk ) − xr (yk , zk+1 )∥)
+≤ η ∥ x k − x k+1 ∥ + σ1 αL∥zk+1 − zk ∥,
+where the first inequality is due to the nonexpansiveness of the projection operator, the second is
+due to the L-Lipschitz continuity of ∇y F (·, ·), and the third follows from Proposition 5.2 and (32).
+The proof is complete.
+■
+
+B
+
+Sufficient Decrease Property of Lyapunov Function
+
+Lemma B.1 (Primal descent). For any k ≥ 0, we have
+Fr ( x k , yk , zk ) − Fr ( x k+1 , yk+1 , zk+1 )
+
+≥
+
+2λ−1 + r − L k
+L
+∥ x − x k+1 ∥2 + ⟨∇y Fr ( x k+1 , yk , zk ), yk − yk+1 ⟩ − ∥yk − yk+1 ∥2
+2
+2
+40
+
++
+
+(2 − β )r k
+∥ z − z k +1 ∥ 2 .
+2β
+
+Proof. One can infer from the definition that Fxk ,λ (·, yk ) is λ−1 -strongly convex. Therefore, we have
+r
+r
+Fr ( x k , yk , zk ) = F ( x k , yk ) + ∥ x k − zk ∥2 = Fxk ,λ ( x k , yk ) + ∥ x k − zk ∥2
+2
+2
+−1 + r
+λ
+r
+∥ x k − x k +1 ∥ 2 .
+≥ Fxk ,λ ( x k+1 , yk ) + ∥ x k+1 − zk ∥2 +
+2
+2
+Moreover, Fact A.2 implies that
+Fxk ,λ ( x k+1 , yk ) ≥ F ( x k+1 , yk ) +
+
+λ −1 − L k +1
+∥x
+− x k ∥2 .
+2
+
+It follows that
+2λ−1 + r − L k
+r
+∥ x − x k +1 ∥ 2
+Fr ( x k , yk , zk ) ≥ F ( x k+1 , yk ) + ∥ x k+1 − zk ∥2 +
+2
+2
+2λ−1 + r − L k
+= Fr ( x k+1 , yk , zk ) +
+∥ x − x k +1 ∥ 2 .
+2
+
+(42)
+
+Next, as ∇y Fr ( x, ·, z) is L-Lipschitz continuous for any x ∈ X and z ∈ Rn , we have
+Fr ( x k+1 , yk , zk ) − Fr ( x k+1 , yk+1 , zk ) ≥ ⟨∇y Fr ( x k+1 , yk , zk ), yk − yk+1 ⟩ −
+
+L k
+∥ y − y k +1 ∥ 2 .
+2
+
+(43)
+
+At last, based on the update zk+1 = zk + β( x k+1 − zk ), we get
+Fr ( x k+1 , yk+1 , zk ) − Fr ( x k+1 , yk+1 , zk+1 ) =
+
+(2 − β )r k
+∥ z − z k +1 ∥ 2 .
+2β
+
+(44)
+
+■
+
+By summing up (42), (43), and (44), we obtain the desired result.
+Lemma B.2 (Dual ascent). For any k ≥ 0, we have
+d r ( y k +1 , z k +1 ) − d r ( y k , z k )
+L
+≥ ⟨∇y Fr ( xr (yk , zk ), yk , zk ), yk+1 − yk ⟩ − dr ∥yk − yk+1 ∥2
+2 E
+r D k +1
+k k +1
+k
+k +1 k +1
++
+z
+−z ,z
++ z − 2xr (y , z ) .
+2
+
+Proof. Based on Lemma A.2, ∇y dr (·, z) is Ldr -Lipschitz continuous for any z ∈ Rn . Thus, we have
+dr (yk+1 , zk ) − dr (yk , zk ) ≥ ⟨∇y dr (yk , zk ), yk+1 − yk ⟩ −
+
+= ⟨∇y Fr ( xr (yk , zk ), yk , zk ), yk+1 − yk ⟩ −
+In addition, one has
+d r ( y k +1 , z k +1 ) − d r ( y k +1 , z k )
+41
+
+L dr k
+∥ y − y k +1 ∥ 2
+2
+
+L dr k
+∥ y − y k +1 ∥ 2 .
+2
+
+= Fr ( xr (yk+1 , zk+1 ), yk+1 , zk+1 ) − Fr ( xr (yk+1 , zk ), yk+1 , zk )
+≥ Fr ( xr (yk+1 , zk+1 ), yk+1 , zk+1 ) − Fr ( xr (yk+1 , zk+1 ), yk+1 , zk )
+r
+r
+= ∥ x r ( y k +1 , z k +1 ) − z k +1 ∥ 2 − ∥ x r ( y k +1 , z k +1 ) − z k ∥ 2
+2D
+2
+E
+r k +1
+k k +1
+k
+=
+z
+−z ,z
++ z − 2xr (yk+1 , zk+1 ) .
+2
+Finally, by combining the above inequalities, the proof is complete.
+
+■
+
+Lemma B.3 (Proximal descent (smoothness)). For any k ≥ 0, we have
+E
+r D k +1
+p r ( z k ) − p r ( z k +1 ) ≥
+z
+− zk , 2xr (y(zk+1 ), zk ) − zk − zk+1 ,
+2
+where y(zk+1 ) ∈ Y (zk+1 ).
+Proof. Recall that pr (z) = maxy∈Y dr (y, z). Due to the definition of y(zk+1 ), we have
+p r ( z k +1 ) − p r ( z k )
+
+≤ d r ( y ( z k +1 ), z k +1 ) − d r ( y ( z k +1 ), z k )
+≤ Fr ( xr (y(zk+1 ), zk ), y(zk+1 ), zk+1 ) − Fr ( xr (y(zk+1 ), zk ), y(zk+1 ), zk )
+E
+r D k +1
+=
+z
+− zk , zk+1 + zk − 2xr (y(zk+1 ), zk ) ,
+2
+where the second inequality follows from the fact that
+Fr ( x ′ , y, z) ≥ min Fr ( x, y, z) = dr (y, z)
+x ∈X
+
+for any x ′ ∈ X . The proof is complete.
+
+■
+
+Proof of Proposition 5.1 From Lemmas B.1, B.2, and B.3, we have
+Φ r ( x k , y k , z k ) − Φ r ( x k +1 , y k +1 , z k +1 )
+
+= Fr ( x k , yk , zk ) − Fr ( x k+1 , yk+1 , zk+1 ) + 2(dr (yk+1 , zk+1 ) − dr (yk , zk )) + 2( pr (zk ) − pr (zk+1 ))
+
+
+2λ−1 + r − L k
+(2 − β )r k
+L
+≥
+∥ x − x k +1 ∥ 2 +
+∥ z − z k +1 ∥ 2 − L dr +
+∥ y k − y k +1 ∥ 2
+2
+2β
+2
++ ⟨∇y Fr ( x k+1 , yk , zk ), yk − yk+1 ⟩ + 2⟨∇y Fr ( xr (yk , zk ), yk , zk ), yk+1 − yk ⟩
+|
+{z
+}
+①
+D
+E
++ 2r zk+1 − zk , xr (y(zk+1 ), zk ) − xr (yk+1 , zk+1 ) .
+|
+{z
+}
+②
+
+First, we simplify the term ①. We know that
+① = ⟨∇y Fr ( x k+1 , yk , zk ), yk − yk+1 ⟩ + 2⟨∇y Fr ( xr (yk , zk ), yk , zk ), yk+1 − yk ⟩
+
+= ⟨∇y Fr ( x k+1 , yk , zk ), yk+1 − yk ⟩ + 2⟨∇y Fr ( xr (yk , zk ), yk , zk ) − ∇y Fr ( x k+1 , yk , zk ), yk+1 − yk ⟩.
+
+42
+
+For the first term, we have
+
+⟨∇y Fr ( x k+1 , yk , zk ), yk+1 − yk ⟩
+1
+1
+= ⟨∇y Fr ( x k+1 , yk , zk ) + (yk − yk+1 ), yk+1 − yk ⟩ + ∥yk − yk+1 ∥2
+α
+α
+1
+1
+= ⟨yk + α∇y Fr ( x k+1 , yk , zk ) − yk+1 , yk+1 − yk ⟩ + ∥yk − yk+1 ∥2
+α
+α
+1 k
+≥ ∥ y − y k +1 ∥ 2 ,
+α
+where the last inequality follows from the property of the projection operator and the dual update
+yk+1 = projY (yk + α∇y Fr ( x k+1 , yk , zk )) (recall that ∇y Fr ( x, y, z) = ∇y F ( x, y) for any x ∈ X , y ∈ Y ,
+and z ∈ Rn ). For the remaining terms, we have
+2⟨∇y Fr ( xr (yk , zk ), yk , zk ) − ∇y Fr ( x k+1 , yk , zk ), yk+1 − yk ⟩
+
+≥ − 2∥∇y Fr ( xr (yk , zk ), yk , zk ) − ∇y Fr ( x k+1 , yk , zk )∥ · ∥yk+1 − yk ∥
+≥ − 2L∥ x k+1 − xr (yk , zk )∥ · ∥yk − yk+1 ∥
+≥ − Lζ 2 ∥yk − yk+1 ∥2 − Lζ −2 ∥ x k+1 − xr (yk , zk )∥2
+≥ − Lζ 2 ∥yk − yk+1 ∥2 − L∥ x k+1 − x k ∥2 ,
+where the third inequality holds because 2| a||b| ≤ τa2 + τ1 b2 for any a, b ∈ R and τ > 0, and the
+last inequality follows from Proposition 5.2. Putting the above together, we obtain
+
+
+1
+2
+①≥
+− Lζ ∥yk − yk+1 ∥2 − L∥ x k+1 − x k ∥2 .
+(45)
+α
+Next, we bound the term ② by
+D
+E
+② = 2r zk+1 − zk , xr (y(zk+1 ), zk ) − xr (yk+1 , zk+1 )
+D
+E
+= 2r zk+1 − zk , xr (y(zk+1 ), zk ) − xr (y(zk+1 ), zk+1 )
+E
+D
++ 2r zk+1 − zk , xr (y(zk+1 ), zk+1 ) − xr (yk+1 , zk+1 )
+D
+E
+≥ − 2rσ1 ∥zk+1 − zk ∥2 + 2r zk+1 − zk , xr (y(zk+1 ), zk+1 ) − xr (yk+1 , zk+1 )
+r
+≥ − 2rσ1 ∥zk+1 − zk ∥2 − ∥zk+1 − zk ∥2 − 7rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+1 , zk+1 )∥2 ,
+7β
+
+(46)
+
+where the first inequality is due to (32) and the Cauchy-Schwarz inequality, and the second
+inequality again follows from the fact that 2| a||b| ≤ τa2 + τ1 b2 for any a, b ∈ R and τ > 0. Now, the
+inequalities (45) and (46) imply that
+Φ r ( x k , y k , z k ) − Φ r ( x k +1 , y k +1 , z k +1 )
+
+
+2λ−1 + r − 3L k
+1
+L
+k +1 2
+2
+≥
+∥x − x ∥ +
+− Ldr − − Lζ ∥yk − yk+1 ∥2
+2
+α
+2
+
+
+(2 − β )r
+r
+− 2rσ1 −
++
+∥zk − zk+1 ∥2 − 7rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+1 , zk+1 )∥2 .
+2β
+7β
+43
+
+(47)
+
+By Lemma A.3 and the fact that ∥u + v∥2 ≤ 2(∥u∥2 + ∥v∥2 ) for any u, v ∈ Rd , we have
+
+∥yk+1 − yk ∥2 = ∥yk+1 − yk+ (zk+1 ) + yk+ (zk+1 ) − yk ∥2
+1
+≥ ∥yk − yk+ (zk+1 )∥2 − ∥yk+1 − yk+ (zk+1 )∥2
+2
+1
+≥ ∥yk − yk+ (zk+1 )∥2 − 2η 2 ∥ x k+1 − x k ∥2 − 2σ12 α2 L2 ∥zk+1 − zk ∥2 .
+2
+
+(48)
+
+Similarly, by Lemma A.1 and Lemma A.3, we have
+
+∥ xr (y(zk+1 ), zk+1 ) − xr (yk+1 , zk+1 )∥2
+≤ 2∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 + 2∥ xr (yk+ (zk+1 ), zk+1 ) − xr (yk+1 , zk+1 )∥2
+≤ 2∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 + 2σ22 ∥yk+1 − yk+ (zk+1 )∥2
+≤ 2∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 + 4σ22 η 2 ∥ x k+1 − x k ∥2 + 4σ22 σ12 α2 L2 ∥zk+1 − zk ∥2 . (49)
+Substituting (48) and (49) into (47) yields
+Φ r ( x k , y k , z k ) − Φ r ( x k +1 , y k +1 , z k +1 )
+
+
+
+ −1
+1
+L
+2λ + r − 3L
+2 2
+k
+k +1 2
+2
+− 28rβσ2 η ∥ x − x ∥ +
+− Ldr − − Lζ ·
+≥
+2
+α
+2
+
+
+1 k
+k
+k +1 2
+2
+k +1
+k 2
+2 2 2 k +1
+k 2
+∥y − y+ (z )∥ − 2η ∥ x
+− x ∥ − 2σ1 α L ∥z
+−z ∥
+2
+
+
+r
+(2 − β )r
+2 2 2 2
+− 2rσ1 −
+− 28rβσ1 σ2 α L ∥zk − zk+1 ∥2
++
+2β
+7β
+
+− 14rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 .
+Suppose that r ≥ 3L, which implies that Ldr + L2 ≤ 5L. We observe the following:
+o
+n
+1
+1
+1
+1
+1
+, 4Lζ
+, we have α1 − Ldr − L2 ≥ 2α
+and 2α
+− Lζ 2 ≥ 4α
+.
+• As α ≤ min 10L
+2
+1
+and σ1 ≤ 23 , σ2 ≤ 25 , we have
+• As β ≤ 28
+
+(2 − β )r
+r
+1
+− 2rσ1 −
+− 28rβσ12 σ22 α2 L2 − σ12 α2 L2
+2β
+7β
+2α
+ 2  2 
+2
+6r
+7r
+3
+5
+1
+r
+≥
+− − 28rβ
+L2 −
+7β
+2
+2
+2
+10L
+24
+
+
+r 6
+4r
+≥
+− 4β − 14β2 ≥
+.
+β 7
+7β
+• As λ−1 ≥ L and recalling that η = αLζ, we have
+α≤
+
+1
+λ −1 L
+λ −1
+=
+≤
+4Lζ 2
+4L2 ζ 2 λ−1
+4L2 ζ 2
+
+44
+
+and
+
+η2
+αL2 ζ 2
+1
+=
+≤
+.
+2α
+2
+8λ
+
+(r − L )2
+
+1
+Moreover, since β ≤ 14αr(2r− L)2 = 14αrσ
+2 , we have
+2
+
+28rβσ22 η 2 ≤
+
+2η 2
+1
+≤
+α
+2λ
+
+and
+
+2λ−1 + r − 3L
+η2
+3
+− 28rβσ22 η 2 −
+≥
+.
+2
+2α
+8λ
+
+Putting everything together yields
+Φ r ( x k , y k , z k ) − Φ r ( x k +1 , y k +1 , z k +1 )
+1
+4r
+3
+∥ x k − x k+1 ∥2 + ∥yk − yk+ (zk+1 )∥2 + ∥zk − zk+1 ∥2
+≥
+8λ
+8α
+7β
+
+− 14rβ∥ xr (y(zk+1 ), zk+1 ) − xr (yk+ (zk+1 ), zk+1 )∥2 .
+The proof is complete.
+
+C
+
+Proof of Corollary 5.1
+
+Proof. The proof follows closely that of Proposition 5.3. Let ψ : Rn × Rn → R be the function
+defined by
+ψ( x, z) = max Fr ( x, y, z)
+y∈Y
+
+and consider arbitrary x ∈ X , y ∈ Y , and z ∈ Rn . Again, note that ψ(·, z) is (r − L)-strongly
+convex. This implies that
+ψ( x, z) − ψ( xr⋆ (z), z) ≥
+
+r−L
+∥ x − xr⋆ (z)∥2 .
+2
+
+(50)
+
+Moreover, we have
+ψ( x, z) − ψ( xr⋆ (z), z)
+
+≤ ψ( x, z) − Fr ( xr (y+ (z), z), y+ (z), z)
+r
+= max
+F ( x, y′ ) + ∥ x − z∥2 − Fr ( xr (y+ (z), z), y+ (z), z)
+′
+2
+y ∈Y
+r
+r
+= max
+F ( x, y′ ) − F ( xr (y+ (z), z), y+ (z)) + ∥ x − z∥2 − ∥ xr (y+ (z), z) − z∥2 ,
+2
+2
+y′ ∈Y
+where the inequality follows from
+n
+o
+r ′
+′
+2
+Fr ( xr (y+ (z), z), y+ (z), z) = min
+F
+(
+x
+,
+y
+(
+z
+))
++
+∥
+x
+−
+z
+∥
++
+2
+x ′ ∈X
+n
+o
+r ′
+′ ′
+2
+≤ max
+min
+F
+(
+x
+,
+y
+)
++
+∥
+x
+−
+z
+∥
+2
+y′ ∈Y x ′ ∈X
+n
+o
+r ′
+′ ′
+2
+≤ min
+max
+F
+(
+x
+,
+y
+)
++
+∥
+x
+−
+z
+∥
+= ψ( xr⋆ (z), z).
+2
+x ′ ∈X y′ ∈Y
+As (50) and (51) hold for any x ∈ X , we obtain the intermediate relation
+r−L ⋆
+∥ xr (z) − xr (y+ (z), z)∥2 ≤ max
+F ( xr (y+ (z), z), y′ ) − F ( xr (y+ (z), z), y+ (z))
+2
+y′ ∈Y
+45
+
+(51)
+
+by taking x = xr (y+ (z), z).
+The remaining steps of the proof are the same as those of Proposition 5.3. For brevity, we omit
+them here.
+■
+
+D
+
+Dual Error Bound for Concave Case
+
+The following lemma provides a dual error bound for the case where F ( x, ·) is concave for any
+x ∈ Rn . Its proof is based on Lemma B.10 in [Zhang et al., 2020].
+Lemma D.1. For any y ∈ Y and z ∈ Rn , we have
+
+∥ xr⋆ (z) − xr (y+ (z), z)∥2 ≤ κ ∥y − y+ (z)∥,
+2 + αL
+· diam(Y ).
+where κ := 1+ααLσ
+(r − L )
+
+Proof. Let y ∈ Y and z ∈ Rn be arbitrary. Recall that y(z) is an arbitrary vector in Y (z). By the
+(r − L)-strong convexity of Fr (·, y, z), we have
+r−L
+∥ xr (y+ (z), z) − xr⋆ (z)∥2 ,
+2
+r−L
+∥ xr (y+ (z), z) − xr⋆ (z)∥2 .
+Fr ( xr (y+ (z), z), y(z), z) − Fr ( xr⋆ (z), y(z), z) ≥
+2
+Fr ( xr⋆ (z), y+ (z), z) − Fr ( xr (y+ (z), z), y+ (z), z) ≥
+
+Moreover, since ( xr⋆ (z), y(z)) is a saddle point of the convex-concave function Fr (·, ·, z) [Sion, 1958],
+we have Fr ( xr⋆ (z), y(z), z) ≥ Fr ( xr⋆ (z), y+ (z), z), which implies that
+Fr ( xr (y+ (z), z), y(z), z) − Fr ( xr (y+ (z), z), y+ (z), z) ≥ (r − L)∥ xr (y+ (z), z) − xr⋆ (z)∥2 .
+
+(52)
+
+Note that y+ (z) is the maximizer of
+max
+y + α∇y Fr ( xr (y, z), y, z) − y+ (z), y′ .
+′
+y ∈Y
+
+For simplicity, we define the function ξ : Rd → R by
+ξ (·) := αFr ( xr (y+ (z), z), ·, z) − α∇y Fr ( xr (y+ (z), z), y+ (z), z), ·
+
+− y+ (z) − y − α∇y Fr ( xr (y, z), y, z), · .
+Then, we have
+max
+ξ (y′ ) ≤ αFr ( xr (y+ (z), z), y+ (z), z) − α∇y Fr ( xr (y+ (z), z), y+ (z), z), y+ (z)
+′
+y ∈Y
+
++ max
+y + α∇y Fr ( xr (y, z), y, z) − y+ (z), y′
+′
+y ∈Y
+
+≤ ξ (y+ (z)),
+where the first inequality holds because Fr ( xr (y+ (z), z), ·, z) is concave. Therefore, we have
+ξ (y(z)) ≤ ξ (y+ (z)), which implies that
+Fr ( xr (y+ (z), z), y(z), z) − Fr ( xr (y+ (z), z), y+ (z), z)
+46
+
+E
+1D
+y(z) − y+ (z), α∇y Fr ( xr (y+ (z), z), y+ (z), z) − α∇y Fr ( xr (y, z), y, z)
+α
+E
+1D
++
+y ( z ) − y + ( z ), y + ( z ) − y
+α
+1
+≤ L∥y+ (z) − y(z)∥(∥ xr (y+ (z), z) − xr (y, z)∥ + ∥y+ (z) − y∥) + ∥y+ (z) − y(z)∥ · ∥y − y+ (z)∥
+α
+
+
+1
+≤
++ Lσ2 + L ∥y+ (z) − y(z)∥ · ∥y − y+ (z)∥.
+(53)
+α
+
+≤
+
+Here, the second inequality is due to the L-Lipschitz continuity of ∇y Fr (·, ·, z) and the last inequality
+is from (34). Hence, by combining (52) and (53), we obtain
+
+
+1
+⋆
+2
++ Lσ2 + L diam(Y ) · ∥y − y+ (z)∥,
+(r − L)∥ xr (z) − xr (y+ (z), z)∥ ≤
+α
+
+■
+
+which proves the desired result.
+
+47
+
+

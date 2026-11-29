@@ -1,5 +1,7 @@
 # 附录 B 结构图（2026-11-27，供老大核查证明时对照）
 
+> 已并入 `core/handoff/appB-lowerbound.md` 与 `core/PROJECT_STATUS.md` §4.4（11-29），以那里为准；本文件留档。
+
 文件：`A` = `overleaf/appendix/LowerBoundConstructions.tex`，`S` = `overleaf/sections/LRALMFamily.tex`。只读核查，未改 `.tex`。
 
 ## 0. 公共底座

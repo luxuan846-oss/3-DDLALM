@@ -2,13 +2,13 @@
 
 ## 项目进度入口
 
-开始处理论文前，依次读 `~/agent-hub/domains/research/feedback.md`、`core/PROJECT_STATUS.md` 和 `core/MILESTONES.md`；需要讨论过程时，用 convo-hub 或 `memory/dialogue/` 读相关对话记录。流程见 `~/agent-hub/domains/research/research-workflow.md`，会话结束运行 `/paper-wrap`。
+开始处理论文前，依次读 `~/agent-hub/domains/research/feedback.md`、`core/PROJECT_STATUS.md` 和 `core/MILESTONES.md`，再列出 `core/handoff/` 里与当前任务同主题的交接；需要讨论过程时，用 convo-hub 或 `memory/dialogue/` 读相关对话记录。流程见 `~/agent-hub/domains/research/research-workflow.md`，会话结束运行 `/paper-wrap`。
 
 仓库根目录有五个文件夹：
 - `overleaf/`：论文，只有它同步到 Overleaf；
 - `experiments/`：实验；
 - `slides/`：retreat 幻灯片（用 xelatex 编译）；
-- `core/`：和老大反复一起改的文件，包括 `PROJECT_STATUS.md`（当前进度与待办）、`MILESTONES.md`（历史，只追加）、`定位.md`、`文献清单.md`、`逻辑清单.md`、`写作对照清单.md`、`writing-phrasebook.md`；
+- `core/`：和老大反复一起改的文件，包括 `PROJECT_STATUS.md`（当前进度与待办）、`MILESTONES.md`（历史，只追加）、`定位.md`、`文献清单.md`、`逻辑清单.md`、`写作对照清单.md`、`writing-phrasebook.md`，以及 `handoff/`（未完成、需要其他 agent 或 Chat 接手的交接，一个主题一个文件，规则见 `research-workflow.md`「结论并进 `core/`」）；
 - `memory/`：资料区。`notes/` 是工作笔记，`literature/` 是文献全文与检索数据，`dialogue/` 是导出的对话记录，`archive/` 是历史材料。archive 只是历史证据，其中的旧标题、旧章节号和已撤回的判断不能当作现行要求。
 
 ## 1. 回复长度

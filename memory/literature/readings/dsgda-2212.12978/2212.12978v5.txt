@@ -1,0 +1,2478 @@
+                                                     Universal Gradient Descent Ascent Method for
+                                                     Nonconvex-Nonconcave Minimax Optimization
+
+
+                                                     Taoli Zheng                        Linglingzhi Zhu                  Anthony Man-Cho So
+                                                       CUHK                                 CUHK                               CUHK
+
+
+
+
+arXiv:2212.12978v5 [math.OC] 30 Oct 2023
+                                               tlzheng@se.cuhk.edu.hk               llzzhu@se.cuhk.edu.hk             manchoso@se.cuhk.edu.hk
+
+                                                                  José Blanchet                                       Jiajin Li∗
+                                                                Stanford University                              Stanford University
+                                                           jose.blanchet@stanford.edu                         jiajinli@stanford.edu
+
+
+
+                                                                                             Abstract
+
+                                                        Nonconvex-nonconcave minimax optimization has received intense attention over
+                                                        the last decade due to its broad applications in machine learning. Most existing
+                                                        algorithms rely on one-sided information, such as the convexity (resp. concav-
+                                                        ity) of the primal (resp. dual) functions, or other specific structures, such as
+                                                        the Polyak-Łojasiewicz (PŁ) and Kurdyka-Łojasiewicz (KŁ) conditions. How-
+                                                        ever, verifying these regularity conditions is challenging in practice. To meet
+                                                        this challenge, we propose a novel universally applicable single-loop algorithm,
+                                                        the doubly smoothed gradient descent ascent method (DS-GDA), which naturally
+                                                        balances the primal and dual updates. That is, DS-GDA with the same hyper-
+                                                        parameters is able to uniformly solve nonconvex-concave, convex-nonconcave,
+                                                        and nonconvex-nonconcave problems with one-sided KŁ properties, achieving
+                                                        convergence with O(ϵ−4 ) complexity. Sharper (even optimal) iteration complexity
+                                                        can be obtained when the KŁ exponent is known. Specifically, under the one-sided
+                                                        KŁ condition with exponent θ ∈ (0, 1), DS-GDA converges with an iteration
+                                                        complexity of O(ϵ−2 max{2θ,1} ). They all match the corresponding best results
+                                                        in the literature. Moreover, we show that DS-GDA is practically applicable to
+                                                        general nonconvex-nonconcave problems even without any regularity conditions,
+                                                        such as the PŁ condition, KŁ condition, or weak Minty variational inequalities
+                                                        condition. For various challenging nonconvex-nonconcave examples in the litera-
+                                                        ture, including “Forsaken”, “Bilinearly-coupled minimax”, “Sixth-order
+                                                        polynomial”, and “PolarGame”, the proposed DS-GDA can all get rid of limit
+                                                        cycles. To the best of our knowledge, this is the first first-order algorithm to achieve
+                                                        convergence on all of these formidable problems.
+
+
+                                           1       Introduction
+                                           In this paper, we are interested in studying nonconvex-nonconcave minimax problems of the form
+                                                                                          min max f (x, y),                                        (P)
+                                                                                          x∈X y∈Y
+
+                                           where f : Rn × Rd → R is nonconvex in x and nonconcave in y, and X ∈ Rn , Y ∈ Rd are convex
+                                           compact sets. Such problems have found significant applications in machine learning and operation
+                                           research, including generative adversarial networks [27, 2], adversarial training [44, 53], multi-agent
+                                               ∗
+                                                   Corresponding author
+
+
+                                           37th Conference on Neural Information Processing Systems (NeurIPS 2023).
+reinforcement learning [16, 48], and (distributionally) robust optimization [6, 19, 38, 25, 7], to name
+a few.
+For smooth functions, one natural idea is to use gradient descent ascent (GDA) [41], which applies
+gradient descent on the primal function and gradient ascent on the dual function. However, GDA
+is originally designed for the strongly-convex-strongly-concave problem, where either primal or
+dual players can dominate the game. When applying it to the nonconvex-concave case, a so-called
+two-timescale method can make it converge. In this scenario, the primal player is the dominant
+player in the game. We can regard this one-step GDA scheme as an inexact subgradient descent
+on the inner max function maxy∈Y f (x, y), thus it is necessary for the dual update to be relatively
+faster than the primal update at each iteration. However, this two-timescale GDA yields a high
+iteration complexity of O(ϵ−6 ). To achieve a lower iteration complexity, smoothed GDA (S-GDA)
+[62, 59] employs the Moreau-Yosida smoothing technique to stabilize the primal sequence. The
+resulting stabilized sequence can help S-GDA achieve a lower iteration complexity of O(ϵ−4 ).
+Alternating Gradient Projection (AGP) [57] can also achieve this lower iteration complexity by
+adding regularizers to both primal and dual functions. It is worth noting that the convergence of all
+these algorithms is heavily contingent on the convexity/concavity of primal/dual functions, leading
+to asymmetric updates. In the convex-nonconcave scenario, the roles are reversed, and the dual
+player takes dominance in the game. To apply the aforementioned algorithms, their updates should
+be modified accordingly. Specifically, the stepsize in primal update of GDA is no longer diminishing
+and is constant. For S-GDA and AGP, the smoothing and regularized sides also need to be changed
+to guarantee the optimal convergence rate. However, when dealing with nonconvex-nonconcave
+problems, no player inherently dominates the other and all existing first-order algorithms cannot
+be guaranteed to converge to stationary points (see Definition 1), and they can even suffer from
+limit cycles. That is, the generated trajectories of all these algorithms will converge to cycling
+orbits that do not contain any stationary point of f . Such spurious convergence phenomena arise
+from the inherent minimax structure of (P) and have no counterpart in pure minimization problems.
+Conceptually, nonconvex-nonconcave minimax optimization problems can be understood as a seesaw
+game, which means no player inherently dominates the other. More explicitly, the key difficulty lies
+in adjusting the primal and dual updates to achieve a good balance. Most existing works address
+this challenge by adding additional regularity conditions to ensure the automatic domination of one
+player over the other. Specifically, research works either impose the global Polyak-Łojasiewicz (PŁ)
+condition on the dual function f (x, ·) [59, 47, 22, 58] or assume the satisfaction of α-dominance
+condition [29, 30]. Both approaches fall into this line of research, enabling the adoption of algorithms
+and analysis for nonconvex-concave minimax problems. Although the recent work [40] extends
+the PŁ condition to the one-sided Kurdyka-Łojasiewicz (KŁ) property, it is still hard to provide
+the explicit KŁ exponent, and prior knowledge regarding which side satisfies the KŁ condition is
+required to determine the appropriate side to employ extrapolation. If we choose the wrong side,
+it will result in a slow convergence (see Figure 5). On another front, variational inequality (VI)
+provides a unified framework for the study of equilibrium/minimax problems [46, 36, 26, 60, 45].
+However, VI-related conditions are usually hard to check in practice. Hence, the convergence
+of the existing algorithms all highly rely on prior knowledge of the primal/dual function, which
+makes it paramount to design a universal algorithm for convex-nonconcave, nonconvex-concave, and
+nonconvex-nonconcave minimax problems.
+We propose a new algorithm called the Doubly Smoothed Gradient Descent Ascent (DS-GDA)
+algorithm. DS-GDA builds upon S-GDA by applying the Moreau-Yosida smoothing technique
+to both the primal and dual variables, which allows a better trade-off between primal and dual
+updates. All hyperparameters, including the stepsize for gradient descent and ascent steps, and
+extrapolation parameters are carefully and explicitly controlled to ensure the sufficient descent
+property of a novel Lyapunov function that we introduce in our paper. The carefully selected variables
+automatically decide the dominant player, thereby achieving the balance of primal and dual updates by
+the interaction of parameters. Furthermore, the doubly smoothing technique enables the use of a set
+of symmetric parameters to achieve universality. This stands in sharp contrast to S-GDA, where only
+primal/dual function is smoothed. Specifically, the regularized function and the primal-dual updates in
+DS-GDA are inherently symmetric, which provides the possibility of applying the DS-GDA without
+prior information on the primal and dual functions.
+To validate our idea and demonstrate the universality of DS-GDA, we provide a visual representation
+of the feasible symmetric parameter selections by relating the regularizer to Lipschitz constants and
+
+
+
+                                                   2
+step sizes. This graphical illustration, depicted in Figure 1a, reveals that numerous parameter settings
+can be chosen to guarantee convergence, which showcases the flexibility of DS-GDA. An experiment
+for a nonconvex-nonconcave problem has also been done to test the efficiency of using symmetric
+parameters.
+We also evaluate the performance of DS-GDA on a range of representative and challenging nonconvex-
+nonconcave problems from the literature, which violate all known regularity conditions. These include
+the “Forsaken” example [32, Example 5.2], the “Bilinearly-coupled minimax” example [29], the
+“Sixth-order polynomial” example [18, 56, 13], and the “PolarGame” example [50]. In all cases,
+DS-GDA successfully escapes limit cycles and converges to the desired stationary point, while other
+methods either suffer from the recurrence behavior or diverge. Moreover, our algorithm exhibits
+robustness to parameter selection (see Section 4.2), offering practical flexibility 2 .
+To corroborate its superior performance and have a better understanding of its convergence be-
+haviors, we demonstrate that DS-GDA converges to a stationary point for nonconvex-concave,
+convex-nonconcave, and nonconvex-nonconcave problems that satisfy a one-sided KŁ property. By
+employing a single set of parameters, DS-GDA converges with an iteration complexity of O(ϵ−4 )
+across all these scenarios. Remarkably, DS-GDA achieves this without prior verification of these
+conditions. However, if we have access to a one-sided KŁ condition or knowledge of the convexity
+(concavity) of the primal (dual) function, the range of allowable parameters can be expanded. What
+is more, DS-GDA attains a lower or even optimal iteration complexity of O(ϵ−2 max{2θ,1} ) when the
+one-sided KŁ property with exponent θ ∈ (0, 1) is satisfied. Notably, these convergence results match
+the best results for single-loop algorithms when the dual function is concave [62, 40] or satisfies KŁ
+condition [40]. To the best of our knowledge, our work demonstrates, for the first time, the possibility
+of having a simple and unified single-loop algorithm for solving nonconvex-nonconcave, nonconvex-
+concave, and convex-nonconcave minimax problems. However, it remains an open question whether
+convergence results can be derived without any regularity conditions. This question is intriguing and
+warrants further theoretical investigation of nonconvex-nonconcave minimax problems in the future.
+Our main contributions are summarized as follows:
+(i) We present DS-GDA, the first universal algorithm for convex-nonconcave, nonconvex-concave,
+and nonconvex-nonconcave problems with one-sided KŁ property. A single set of parameters can
+be applied across all these scenarios, guaranteeing an iteration complexity of O(ϵ−4 ). With the KŁ
+exponent θ ∈ (0, 1) of the primal or dual function, we improve the complexity to O(ϵ−2 max{2θ,1} ).
+Our current convergence analysis achieves the best-known results in the literature.
+(ii) We demonstrate that DS-GDA converges on various challenging nonconvex-nonconcave problems,
+even when no regularity conditions are satisfied. This makes DS-GDA the first algorithm capable of
+escaping limit cycles in all these hard examples.
+
+2       Doubly Smoothed GDA
+In this section, we propose our algorithm (i.e., DS-GDA) for solving (P). To start with, we introduce
+the blanket assumption, which is needed throughout the paper.
+Assumption 1 (Lipschitz gradient) The function f is continuously differentiable and there exist
+positive constant Lx , Ly > 0 such that for all x, x′ ∈ X and y, y ′ ∈ Y
+                      ∥∇x f (x, y) − ∇x f (x′ , y ′ )∥ ≤ Lx (∥x − x′ ∥ + ∥y − y ′ ∥),
+                     ∥∇y f (x, y) − ∇y f (x′ , y ′ )∥ ≤ Ly (∥x − x′ ∥ + ∥y − y ′ ∥).
+For simplicity, we assume Ly = λLx = λL with t > 0.
+For general smooth nonconvex-concave problems, a simple and natural algorithm is GDA, which
+suffers from oscillation even for the bilinear problem minx∈[−1,1] maxy∈[−1,1] xy. To address this
+issue, a smoothed GDA algorithm that uses Moreau-Yosida smoothing techniques is proposed in [62].
+Specifically, they introduced an auxiliary variable z and defined a regularized function as follows:
+                                                          r
+                                F (x, y, z) := f (x, y) + ∥x − z∥2 .
+                                                          2
+    2
+   All of our codes are implemented in MATLAB R2021a and can be found at https://github.com/
+TaoliZheng/Doubly-Smoothed-Gradient-Descent-Ascent-.
+
+
+                                                    3
+  The additional quadratic term smooths the primal update. Consequently, the algorithm can achieve a
+  better trade-off between primal and dual updates. We adapt the smoothing technique to the nonconvex-
+  nonconcave setting, where the balance of primal and dual updates is not a trivial task. To tackle this
+  problem, we also smooth the dual update by subtracting a quadratic term of dual variable and propose
+  a new regularized function F : Rn × Rd × Rn × Rd → R as
+                                                         r1           r2
+                          F (x, y, z, v) := f (x, y) +      ∥x − z∥2 − ∥y − v∥2
+                                                         2            2
+  with different smoothed parameters r1 > Lx , r2 > Ly for x and y, respectively. Then, our DS-GDA
+  is formally presented in Algorithm 1.
+
+  Algorithm 1: Doubly Smoothed GDA (DS-GDA)
+  Data: Initial x0 , y 0 , z 0 , v 0 , stepsizes α, c > 0, and extrapolation parameters 0 < β, µ < 1
+1 for t = 0, . . . , T do
+2     xt+1 = projX (xt − c∇x F (xt , y t , z t , v t ));
+3     y t+1 = projY (y t + α∇y F (xt+1 , y t , z t , v t ));
+4     z t+1 = z t + β(xt+1 − z t );
+5     v t+1 = v t + µ(y t+1 − v t ).
+6 end
+
+
+
+
+  The choice of r1 and r2 is crucial for the convergence of the algorithm in both theoretical and practical
+  senses. In particular, when r1 = r2 , it reduces to the proximal-point mapping proposed in [43] and
+  inexact proximal point method (PPM) is only known to be convergent under certain VI conditions.
+  Even with the exact computation of proximal mapping, PPM will diverge in the absence of regularity
+  conditions [29]. By contrast, with an unbalanced r1 and r2 , our algorithm can always converge.
+  The key insight here is to carefully adjust r1 and r2 to balance the primal-dual updates, ensuring
+  the sufficient descent property of a novel Lyapunov function introduced in our paper. In fact, as
+  we will show later in Section 3, r1 and r2 are typically not equal theoretically and practically. The
+  two auxiliary variables z and v, which are updated by averaging steps, are also indispensable in
+  our convergence proof. Intuitively, the exponential averaging applied to proximal variables z and v
+  ensures they do not deviate too much from x and y, contributing to sequence stability.
+  We would like to highlight that the way we use the Moreau-Yosida smoothing technique is a notable
+  departure from the usual approach. Smoothing techniques are commonly invoked when solving
+  nonconvex-concave problems to achieve better iteration complexity [62, 40, 59]. However, we
+  target at smoothing both the primal and dual variables with different magnitudes to ensure global
+  convergence.
+
+
+  3    Convergence Analysis
+
+  The convergence result of the proposed DS-GDA (i.e., Algorithm 1) will be discussed in this section.
+  To illustrate the main result, we first provide the stationarity measure in Definition 1.
+
+  Definition 1 (Stationarity measure) The point (x̂, ŷ) ∈ X × Y is said to be an
+  (i) ϵ-game stationary point (GS) if
+            dist(0, ∇x f (x̂, ŷ) + ∂1X (x̂)) ≤ ϵ   and      dist(0, −∇y f (x̂, ŷ) + ∂1Y (ŷ)) ≤ ϵ;
+  (ii) ϵ-optimization stationary point (OS) if
+
+                                     proxmaxy∈Y f (·,ŷ)+1X (x̂) − x̂ ≤ ϵ.
+
+  Remark 1 The definition of game stationary point is a natural extension of the first-order stationary
+  point in minimization problems. It is a necessary condition for local minimax point [34] and has been
+  widely used in nonconvex-nonconcave optimization [21, 37]. We have investigated their relationships
+  in Appendix J.
+
+
+                                                         4
+3.1   Complexity under Nonconvex-(Non)concave Setting
+
+Inspired by [62, 40], we consider a novel Lyapunov function Φ : Rn × Rd × Rn × Rd → R defined
+as follows:
+Φ(x, y, z, v) := F (x, y, z, v) − d(y, z, v) + p(z, v) − d(y, z, v) + q(z) − p(z, v) + q(z) − F +F
+                 |            {z           } |          {z        } |       {z     }   | {z }
+                         Primal descent               Dual ascent        Proximal ascent   Proximal descent
+              = F (x, y, z, v) − 2d(y, z, v) + 2q(z),
+where d(y, z, v) := minx∈X F (x, y, z, v), p(z, v) := maxy∈Y d(y, z, v), q(z) := maxv∈Rd p(z, v),
+and F := minz∈Rn q(z). Obviously, this Lyapunov function is lower bounded, that is, Φ ≥ F .
+To gain a better understanding of the rationale behind the construction of Φ, it is observed that
+the Lyapunov function has a strong connection to the updates of the iterations. The primal update
+corresponds to “primal descent” and gradient ascent in dual variable corresponds to the “dual ascent”.
+The averaging updates of proximal variables could be understood as an approximate gradient descent
+of p(z, v) and an approximate gradient ascent of g(v), resulting in the “proximal descent” and
+“proximal ascent” terms in the Lyapunov function. Compared with that in [62, 40], we have an
+additional “proximal ascent” term. It is introduced by the regularized term for dual variable in F and
+the update of proximal variable v. Essentially, the “nonconcavity” of f (x, ·) brings the additional
+term. With this Lyapunov function, we can establish the following basic descent property as our first
+important result.
+
+Proposition 1 (Basic descent estimate) Suppose that Assumption 1 holds and r1 ≥ 2L, r2 ≥ 2λL
+with the parameters
+                                                                                               
+                              4         1                                   2      1        1
+         0 < c ≤ min                 ,         , 0 < α ≤ min                    ,    , √            ,
+                          3(L + r1 ) 6λL                                 3λLσ 2 6Ld 5λ λ + 5L
+                                                                              αλ2 L2
+                                                                                           
+                                        24r1
+         0 < β ≤ min                                              ,                           ,
+                          360r1 + 5r12 λ + (2λL + 5r1 )2 384r1 (λ + 5)(λ + 1)2
+                                                    αλ2 L2
+                                                                  
+                               2(λ + 5)
+         0 < µ ≤ min                         ,                        .
+                          2(λ + 5) + λ2 L2 64r2 (λ + 5)
+Then for any t ≥ 0,
+               r1                    r2                                 r1 t               r2 t t+1
+Φt − Φt+1 ≥ ∥xt+1 − xt ∥2 + ∥y t − y+             t
+                                                    (z t , v t )∥2 +       ∥z − z t+1 ∥2 +    ∥v (z ) − v t ∥2
+               32                   15                                  5β                 4µ +
+               − 4r1 β∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+     t
+                                                                 (z t+1 ))∥2 .                             (1)
+                                               
+             2cr1 +1
+where σ := c(r  1 −L)
+                      and Ld := r1λL   −L + 2 λL + r2 . Moreover, we have y+ (z, v)
+                                                                                                := projY (y +
+α∇y F (x(y, z, v), y, z, v)) and v+ (z) := v +µ(y(x(z, v), z, v)−v) with the following definitions: (i)
+x(y, z, v) := argminx∈X F (x, y, z, v), (ii) y(x, z, v) := argmaxy∈Y F (x, y, z, v), (iii) x(z, v) :=
+argminx∈X maxy∈Y F (x, y, z, v), (iv) v(z) := argmaxv∈Rd P (z, v).
+
+The lower bound of Φ by F is established by its construction, so the crux of proving subsequence
+convergence is to establish the decreasing property of the Lyapunov function. Although Theorem 1
+quantifies the variation of the Lyapunov function values between two consecutive iterates, there is a
+negative error term ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                                       t
+                                                         (z t+1 ))∥ that makes the decreasing property of
+Φ unclear.
+Next, we characterize the negative error term in terms of other positive terms and then exhibit the
+sufficient descent property by bounding the coefficients. Conceptually, the error term is related
+       t
+to ∥v+    (z t+1 ) − v(z t+1 )∥ by the Lipschitz property of the solution mapping x(z, ·). However,
+∥v+ (z ) − v(z t+1 )∥ may not be a suitable surrogate since it includes the information about the
+   t     t+1
+
+optimal solution v(z t+1 ). Fortunately, with the help of the global KŁ property or concavity for
+                                                                                          t
+the dual function (see Assumption 2 and 3), we can bound the negative error term by ∥v+     (z t+1 ) −
+     t+1
+v(z )∥ (called the proximal error bound). The explicit form of this bound is provided in the
+following Propositions 2.
+
+Assumption 2 (KŁ property with exponent θ of the dual function) For any fixed point x ∈ X ,
+the problem maxy∈Y f (x, y) has a nonempty solution set and a finite optimal value. Moreover, there
+
+
+                                                     5
+exist τ > 0, θ ∈ (0, 1) such that for any y ∈ Y
+                                                θ
+                                  ′                  1
+                  max     f (x, y   ) − f (x, y)    ≤ dist(0, −∇y f (x, y) + ∂1Y (y)).
+                   y ′ ∈Y                            τ
+
+Assumption 3 (Concavity of the dual function) For any fixed point x ∈ X , f (x, ·) is concave.
+
+Proposition 2 (Proximal error bound) Under the setting of Proposition 1 with Assumption 2 or 3,
+for any z ∈ Rn , v ∈ Rd one has
+(i) KŁ exponent θ ∈ (0, 1):
+                                                                                                    1
+                  ∥x(z t+1 , v+
+                              t
+                                (z t+1 )) − x(z t+1 , v(z t+1 ))∥2 ≤ ω0 ∥v+
+                                                                          t
+                                                                            (z t+1 ) − v t ∥ θ ;
+(ii) Concave:
+                 ∥x(z t+1 , v+t
+                                (z t+1 )) − x(z t+1 , v(z t+1 ))∥2 ≤ ω1 ∥v+t
+                                                                             (z t+1 ) − v t ∥,
+                                                  θ1
+                                             r22
+                                                                                                   
+                     2       r2 (1−µ)                                4r2 diam(Y) 1−µ              r2
+where ω0      := (r1 −L)τ        µ     +  r2 −λL      and   ω 1  :=     r1 −L         µ   +    r2 −λL .            Here,
+diam(Y) denotes the diameter of the set Y.
+
+Armed with Theorem 1 and Proposition 2, we establish the main theorem concerning the iteration
+complexity of DS-GDA with respect to the above-mentioned standard stationarity measure for (P).
+
+Theorem 1 (Iteration complexity for nonconvex-(non)concave problems) Under the setting of
+Theorem 1 and Proposition 2, for any T > 0, there exists a t ∈ {1, 2, . . . , T } such that
+                                                              1                              1
+(i) KŁ exponent θ ∈ ( 12 , 1): (xt+1 , y t+1 ) is an O(T − 4θ )-GS and z t+1 is an O(T − 4θ )-OS if
+            2θ−1
+β ≤ O(T − 2θ );
+                                                           1                              1
+(ii) KŁ exponent θ ∈ (0, 12 ]: (xt+1 , y t+1 ) is an O(T − 2 )-GS and z t+1 is an O(T − 2 )-OS if β ≤
+          r2
+                 1 −2 ;
+32r1 µω0 (2 diam(Y)) θ
+                                               1                                 1                         1
+(iii) Concave: (xt+1 , y t+1 ) is an O(T − 4 )-GS and z t+1 is an O(T − 4 )-OS if β ≤ O(T − 2 ).
+
+Moreover, when the problem (P) equipped with the widely fulfilled semi-algebraic structure [9, 4, 15]
+and the dual function satisfies the KŁ property with θ ∈ (0, 12 ], we additionally have the following
+sequential convergence result of the DS-GDA.
+
+Theorem 2 (Last-iterate convergence of DS-GDA) Consider the setting of Theorem 1 and suppose
+that Assumption 2 holds with θ ∈ (0, 21 ]. Suppose that f (·, y) is semi-algebraic and X , Y are semi-
+algebraic sets. Then, the sequence {(xt , y t , z t , v t )} converges to (x∗ , y ∗ , z ∗ , v ∗ ), where (x∗ , y ∗ ) is
+a GS and z ∗ is an OS.
+
+3.2   Universal Results
+
+For convex-nonconcave or nonconvex-nonconcave minimax problems in which the primal function
+satisfies the KŁ property, analogous results to Theorem 1 can be established. This can be accomplished
+by introducing an alternative Lyapunov function Ψ : Rn × Rd × Rn × Rd → R as follows:
+ Ψ(x, y, z, v) := h(x, z, v) − F (x, y, z, v) + h(x, z, v) − p(z, v) + p(z, v) − g(v) + F − g(v) ,
+                  |           {z            } |          {z        } |       {z     } | {z }
+                               Dual ascent                    Primal descent         Proximal descent   Proximal ascent
+
+where h(x, z, v) := max F (x, y, z, v), g(v) := minn p(z, v), and F := max g(v).
+                         y∈Y                            z∈R                           v∈Rd
+
+It is worth noting that our Lyapunov function exhibits symmetry with respect to nonconvex-
+(non)concave problems, since the adjustment only entails interchanging the position between
+(d(y, z, v), q(z)) and (h(x, z, v), g(v)). Therefore, similar convergence results as Theorem 1 could
+be derived without any effort. A more detailed proof can be found in Appendix H.
+Based on these results, we are ready to show that our DS-GDA is a universal algorithm. By
+incorporating the choices of parameters, we can identify a consistent set of parameters that ensures
+the convergence of DS-GDA in nonconvex-nonconcave, nonconvex-concave, and convex-nonconcave
+problems. The universal convergence rate is stated as follows:
+
+
+                                                          6
+Theorem 3 (Universal convergence of DS-GDA) Without loss of generality, we consider the case
+where λ = 1, implying Lx = Ly = L. For convex-nonconcave, nonconvex-concave, and nonconvex-
+nonconcave minimax problems that satisfy the one-sided KŁ property, if we further set r1 = r2 =
+r ≥ 2L, DS-GDA converges provided certain parameter conditions are met:
+                                                           
+         8L                          4       1    1      1
+                <  c = α = min             ,   ,     , √      < 1,
+      3(r − L)2                  3(L + r) 6L 6Ld 5 6L
+                                                     cL2              cL2
+                                                                          
+                                   24r                       12                        1
+     0 < β = µ ≤ min                              ,       ,         ,         ≤ O(T − 2 ).
+                         360r + 5r2 + (2L + 5r)2 9216r 12 + L2 384r
+When KŁ exponent θ ∈ (0, 21 ], we further require
+                                           1
+                  β=µ≤ r     n                                           o,
+                                             1                      1
+                      4 2 max ω0 (2 diam(Y)) θ −2 , ω2 (2 diam(X )) θ −2
+                                                                                               1
+where ω0 and ω2 are the coefficients in Propositions 2 and 6. Then, (xt+1 , y t+1 ) is an O(T − 4 )-GS
+                      1
+and z t+1 is an O(T − 4 )-OS .
+Remark 2 It is worth noting that our results are more general compared to AGP in [57], where a
+unified analysis for convex-nonconcave and nonconvex-concave problems is provided. Here, our
+algorithm can also be applied to the nonconvex-nonconcave problem with one-sided KŁ property.
+Moreover, our algorithm is universal, meaning that one single set of parameters can ensure con-
+vergence across all these scenarios. By contrast, different choices of parameters are required to
+guarantee optimal convergence in AGP.
+
+4     Empirical Validation of DS-GDA
+4.1   Universality of DS-GDA
+
+To validate the universality of DS-GDA, we commence by providing a graphical description of
+feasible regions for the choice of parameters. Subsequently, employing a set of symmetric parameters,
+we will show that the KŁ-nonconvex problems can converge to the desired stationary point, which
+supports our universality results.
+Without loss of generality, we consider the case where λ = 1. In the pursuit of symmetric parameter
+selection, we initially fix β = µ = 1/5000, thus reducing the problem to determining only two
+remaining parameters: c and r. We then explore their relationships by setting r1 = r2 = t2 L and
+c = α = 1/(t1 r). Restricting 0 ≤ t1 , t2 ≤ 100, the feasible choices of t1 and t2 are selected to
+guarantee the first four coefficients in basic descent estimate (1) are positive. As visually depicted
+in Figure 1a, it becomes apparent that a large number of choices for r and c are available to ensure
+convergence.
+Next, we test our algorithm on a nonconvex-nonconcave problem that satisfies the one-sided KŁ
+property. With a set of symmetric parameters, we find that DS-GDA can easily converge to the
+desired stationary point. We first introduce the KŁ-nonconcave problems as follows:
+
+KŁ-Nonconcave Example           The following example satisfies two-sided KŁ property with exponent
+1
+2 , which is studied in [58]:
+                        min max x2 + 3 sin(x)2 sin(y)2 − 4y 2 − 10 sin(y)2 ,                       (2)
+                        x∈X y∈Y
+
+where X = Y = {z : −1 ≤ z ≤ 1}. The only saddle point is u∗ = [x∗ ; y ∗ ] = [0; 0].
+From Figure 1b, we can observe that symmetric parameter selection is effective for addressing
+KŁ-nonconcave problems. To be specific, by setting r1 = r2 = 0.125, c = α = 0.04, β = µ = 0.8,
+DS-GDA directly converges to the saddle point, which validates the universal results in Theorem 3.
+
+4.2   Robustness of DS-GDA
+
+In this section, we compare the convergence performance of DS-GDA with the closely related
+algorithm S-GDA on some illustrative examples. Additionally, we report the range of parameters for
+
+
+                                                    7
+    (a) Feasible region of different t1 and t2             (b) Convergence of KŁ-nonconcave problem
+Figure 1: In Figure (a), the blue region indicates where convergence provably cannot be guaranteed.
+The green region indicates a series of parameters that can be chosen to guarantee convergence. Figure
+(b) demonstrates the effectiveness of symmetric parameter selection for (non)convex-(non)concave
+problems.
+
+these two algorithms to demonstrate the robustness of DS-GDA. To begin, we present some simple
+polynomial examples.
+
+Convex-Nonconcave Example The following example is convex-nonconcave, which is studied in
+[13, 1]:
+                      min max 2x2 − y 2 + 4xy + 4y 3 /3 − y 4 /4,
+                               x∈X y∈Y
+where X = Y = {z : −1 ≤ z ≤ 1} and u∗ = [x∗ ; y ∗ ] = [0; 0] is the only stationary point.
+
+KŁ-Nonconcave Example The KŁ-nonconcave example considered here is mentioned in Section
+4.1 (see equation (2)). The u∗ = [x∗ ; y ∗ ] = [0; 0] is a saddle point and the only stationary point.
+
+Nonconvex-Nonconcave Example The nonconvex-nonconcave example considered here is the
+“Bilinearly-coupled Minimax” example (3) discussed in [29]:
+                                       min max f (x) + Axy − f (y),                                   (3)
+                                       x∈X y∈Y
+
+where f (z) = (z + 1)(z − 1)(z + 3)(z − 3), A = 11, and X = Y = {z : −4 ≤ z ≤ 4}. It does not
+satisfy any existing regularity condition, and the point u∗ = [x∗ ; y ∗ ] = [0; 0] is the only stationary
+point.
+The extrapolation parameters z and v are initialized as x and y, respectively. According to Lemma
+8, our algorithm terminates when ∥z − v∥ and ∥y − v∥ are less than 10−6 or when the number of
+iterations exceeds 107 . To ensure a fair comparison, we use the same initializations for DS-GDA
+and S-GDA in each test. The algorithm parameters are tuned so that both DS-GDA and S-GDA are
+optimal. In other words, they can converge to a stationary point in a minimum number of iterations.
+We compare the convergence of two algorithms by plotting the iteration gap ∥uk − u∗ ∥ against the
+number of iterations for each example, where u∗ denotes the stationary point. Our results show that
+DS-GDA and S-GDA have similar convergence performance when the primal function is convex or
+satisfies the KŁ property, as depicted in Figure 2a and 2b. However, for the nonconvex-nonconcave
+example where no regularity condition is satisfied, DS-GDA achieves much faster convergence than
+S-GDA, as shown in Figure 2c.
+To demonstrate the robustness of the proposed DS-GDA, we present feasible regions of all common
+hyperparameters in Figure 3. We tune the lower and upper bounds of each parameter while keeping
+other parameters fixed at their optimal values. As illustrated in Figures 3a and 3b, for examples that
+satisfy the one-sided KŁ property or with a convex primal function, the implementable ranges of
+DS-GDA and S-GDA for common parameters are roughly similar. In addition, the two auxiliary
+parameters for DS-GDA, i.e., r2 and µ, have relatively wide ranges of values, indicating that they
+allow for flexibility in their selection. However, for nonconvex-nonconcave problems, DS-GDA
+exhibits a wider range of viable parameter values compared to S-GDA. This observation highlights
+the robustness of DS-GDA when it comes to parameter selection (refer to Figure 3c).
+
+
+                                                    8
+       (a) Convex-Nonconcave             (b) KŁ -Nonconcave            (c) Nonconvex-Nonconcave
+                     Figure 2: Convergence performance of different problems.
+
+
+
+
+       (a) Convex-Nonconcave              (b) KŁ -Nonconcave           (c) Nonconvex-Nonconcave
+                       Figure 3: Range of parameters for different problems.
+
+4.3   Effectiveness of Getting Rid of Limit Cycle
+
+In this section, we demonstrate the effectiveness of the proposed DS-GDA on some illustrative
+examples that are widely used in literature. Notably, they do not satisfy any of the regularity
+conditions in previous literature (i.e., KŁ condition, weak MVI, and α-dominant condition). We
+refer the readers to Appendix K for details on how to check the failure of these conditions for these
+examples. In addition to the violation of regularity conditions, it has been verified that none of the
+existing first-order algorithms can achieve convergence for all four examples. The detailed description
+of the four examples can be found in Appendix B.
+To showcase the convergence behavior and effectiveness of the proposed DS-GDA, we compare it
+with three other state-of-the-art methods, that is, damped extragradient method (Damped EGM) [30],
+S-GDA [40, 62], and generalized curvature extragradient method (CurvatureEG+) [50]. Damped
+EGM is guaranteed to converge under α-dominant condition, and S-GDA converges when the dual
+function is concave. CurvatureEG+ could converge under weak MVI condition, which is the weakest
+variational inequality-based condition as far as we know in the literature.
+For the experiments, we use the same initializations of primal and dual variables for all four methods
+to ensure a fair comparison. For DS-GDA, the exponentially weighted variables are initialized as the
+same values of the primal and dual variables, respectively. We stop DS-GDA when the differences
+between primal-dual variables and the corresponding exponentially weighted variables are all less
+than 10−6 or when the number of iterations exceeds 105 . For other baseline methods, we terminate
+them when either the number of iterates reaches 105 or the difference between two consecutive
+iterates is less than 10−6 .
+Figure 4 shows the trajectories of different methods with various initializations for the aforementioned
+four examples. We observe from the first column that our DS-GDA successfully gets rid of limit
+cycles in all examples. While S-GDA exhibits similar performance as DS-GDA, it is still not as potent
+in terms of its overall effectiveness. Specifically, in the case of the “Bilinearly-coupled minimax”
+example, S-GDA gets trapped in a limit cycle, while our DS-GDA successfully avoids it and achieves
+convergence. The figure in the second column provides more details on this comparison. With the
+violation of the of α-interaction dominance condition, damped EGM either suffers from the spurious
+cycling convergence phenomenon or diverges to a point on the boundary (see the third row in the
+fourth column). It converges only when the initialization is very close to the stationary point (see
+the fourth row in the last column). Similar results are observed for CurvatureEG+ (see Figures in
+the third column for details). Thus, the proposed DS-GDA outperforms other methods. It is the only
+
+
+                                                   9
+                       DS-GDA         S-GDA              CurvatureEG+           Damped EGM
+
+
+
+
+    Bilinear-coupled
+
+
+
+
+    Forsaken
+
+
+
+
+    6-order poly
+
+
+
+
+    PolarGame
+
+
+
+
+Figure 4: Trajectories of different methods with various initialization for the aforementioned four
+examples. The initialization of every trajectory is marked as a black star, the blue (resp. red) line
+represents the path (resp. limit cycle) of the methods, and the red rhombus is the stationary point.
+
+algorithm that can get rid of the limit cycle and enjoy global convergence for all these challenging
+examples.
+
+
+5   Conclusion
+
+In this paper, we propose a single-loop algorithm called the doubly smoothed gradient descent ascent
+(DS-GDA) algorithm, which offers a natural balance between primal-dual updates for constrained
+nonconvex-nonconcave minimax problems. This is the first simple and universal algorithm for
+nonconvex-concave, convex-nonconcave, and nonconvex-nonconcave problems with one-sided KŁ
+property. By employing a single set of parameters, DS-GDA achieves convergence with an iteration
+complexity of O(ϵ−4 ) across all these scenarios. Sharper iteration complexity can be obtained when
+the one-sided KŁ property is satisfied with an exponent θ ∈ (0, 1), matching the state-of-the-art
+results. We further conduct experiments to validate the universality and efficiency of DS-GDA for
+avoiding the limit cycle phenomenon, which commonly occurs in challenging nonconvex-nonconcave
+examples. There is still a gap between theory and practice, and it would be intriguing to explore the
+possibility of achieving global convergence for DS-GDA without any regularity conditions. This
+opens up new avenues for research on nonconvex-nonconcave minimax problems.
+
+
+                                                 10
+Acknowledgments and Disclosure of Funding
+Anthony Man-Cho So is supported in part by the Hong Kong Research Grants Council (RGC) General
+Research Fund (GRF) projects CUHK 14203920 and 14216122. Jose Blanchet and Jiajin Li are
+supported by the Air Force Office of Scientific Research under award number FA9550-20-1-0397
+and NSF 1915967, 2118199, 2229012, 2312204.
+
+References
+ [1] Leonard Adolphs, Hadi Daneshmand, Aurelien Lucchi, and Thomas Hofmann. Local saddle
+     point optimization: A curvature exploitation approach. In The 22nd International Conference
+     on Artificial Intelligence and Statistics, pages 486–495. PMLR, 2019.
+ [2] Martin Arjovsky, Soumith Chintala, and Léon Bottou. Wasserstein generative adversarial
+     networks. In International Conference on Machine Learning, pages 214–223. PMLR, 2017.
+ [3] Hédy Attouch, Jérôme Bolte, Patrick Redont, and Antoine Soubeyran. Proximal alternating
+     minimization and projection methods for nonconvex problems: An approach based on the
+     kurdyka-Łojasiewicz inequality. Mathematics of Operations Research, 35(2):438–457, 2010.
+ [4] Hedy Attouch, Jérôme Bolte, and Benar Fux Svaiter. Convergence of descent methods for
+     semi-algebraic and tame problems: proximal algorithms, forward–backward splitting, and
+     regularized Gauss–Seidel methods. Mathematical Programming, 137(1-2):91–129, 2013.
+ [5] Hédy Attouch and Roger J-B Wets. A convergence theory for saddle functions. Transactions of
+     the American Mathematical Society, 280(1):1–41, 1983.
+ [6] Aharon Ben-Tal, Laurent El Ghaoui, and Arkadi Nemirovski. Robust optimization, volume 28.
+     Princeton University Press, 2009.
+ [7] Dimitris Bertsimas, David B Brown, and Constantine Caramanis. Theory and applications of
+     robust optimization. SIAM review, 53(3):464–501, 2011.
+ [8] Axel Böhm. Solving nonconvex-nonconcave min-max problems exhibiting weak minty solu-
+     tions. arXiv preprint arXiv:2201.12247, 2022.
+ [9] Jérôme Bolte, Aris Daniilidis, and Adrian Lewis. The Łojasiewicz inequality for nonsmooth
+     subanalytic functions with applications to subgradient dynamical systems. SIAM Journal on
+     Optimization, 17(4):1205–1223, 2007.
+[10] Jérôme Bolte, Shoham Sabach, and Marc Teboulle. Proximal alternating linearized minimization
+     for nonconvex and nonsmooth problems. Mathematical Programming, 146(1-2):459–494, 2014.
+[11] Yang Cai, Argyris Oikonomou, and Weiqiang Zheng. Accelerated algorithms for monotone
+     inclusions and constrained nonconvex-nonconcave min-max optimization. arXiv preprint
+     arXiv:2206.05248, 2022.
+[12] Yang Cai and Weiqiang Zheng. Accelerated single-call methods for constrained min-max
+     optimization. arXiv preprint arXiv:2210.03096, 2022.
+[13] Raphael Chinchilla, Guosong Yang, and Joao P Hespanha. Newton and interior-point methods
+     for (constrained) nonconvex-nonconcave minmax optimization with stability guarantees. arXiv
+     preprint arXiv:2205.08038, 2022.
+[14] Djork-Arné Clevert, Thomas Unterthiner, and Sepp Hochreiter. Fast and accurate deep network
+     learning by exponential linear units (elus). arXiv preprint arXiv:1511.07289, 2015.
+[15] Michel Coste. An introduction to o-minimal geometry. Istituti editoriali e poligrafici internazion-
+     ali Pisa, 2000.
+[16] Bo Dai, Albert Shaw, Lihong Li, Lin Xiao, Niao He, Zhen Liu, Jianshu Chen, and Le Song.
+     Sbeed: Convergent reinforcement learning with nonlinear function approximation. In Interna-
+     tional Conference on Machine Learning, pages 1125–1134. PMLR, 2018.
+
+
+                                                  11
+[17] Cong D Dang and Guanghui Lan. On the convergence properties of non-euclidean extragradient
+     methods for variational inequalities with generalized monotone operators. Computational
+     Optimization and Applications, 60(2):277–310, 2015.
+
+[18] Constantinos Daskalakis, Noah Golowich, Stratis Skoulakis, and Manolis Zampetakis. Stay-
+     on-the-ridge: Guaranteed convergence to local minimax equilibrium in nonconvex-nonconcave
+     games. arXiv preprint arXiv:2210.09769, 2022.
+
+[19] Erick Delage and Yinyu Ye. Distributionally robust optimization under moment uncertainty
+     with application to data-driven problems. Operations Research, 58(3):595–612, 2010.
+
+[20] Vladimir Fedorovich Dem’yanov and Aleksandr Borisovich Pevnyi. Numerical methods for
+     finding saddle points. USSR Computational Mathematics and Mathematical Physics, 12(5):11–
+     52, 1972.
+
+[21] Jelena Diakonikolas, Constantinos Daskalakis, and Michael I Jordan. Efficient methods for
+     structured nonconvex-nonconcave min-max optimization. In International Conference on
+     Artificial Intelligence and Statistics, pages 2746–2754. PMLR, 2021.
+
+[22] Thinh Doan. Convergence rates of two-time-scale gradient descent-ascent dynamics for solving
+     nonconvex min-max problems. In Learning for Dynamics and Control Conference, pages
+     192–206. PMLR, 2022.
+
+[23] Zehao Dou and Yuanzhi Li. On the one-sided convergence of adam-type algorithms in non-
+     convex non-concave min-max optimization. arXiv preprint arXiv:2109.14213, 2021.
+
+[24] Francisco Facchinei and Christian Kanzow. Generalized nash equilibrium problems. 4or,
+     5(3):173–210, 2007.
+
+[25] Rui Gao, Xi Chen, and Anton J Kleywegt. Wasserstein distributionally robust optimization and
+     variation regularization. Operations Research, 2022.
+
+[26] Gauthier Gidel, Hugo Berard, Gaëtan Vignoud, Pascal Vincent, and Simon Lacoste-Julien.
+     A variational inequality perspective on generative adversarial networks. arXiv preprint
+     arXiv:1802.10551, 2018.
+
+[27] Ian Goodfellow, Jean Pouget-Abadie, Mehdi Mirza, Bing Xu, David Warde-Farley, Sherjil
+     Ozair, Aaron Courville, and Yoshua Bengio. Generative adversarial networks. Communications
+     of the ACM, 63(11):139–144, 2020.
+
+[28] Eduard Gorbunov, Adrien Taylor, Samuel Horváth, and Gauthier Gidel. Convergence of
+     proximal point and extragradient-based methods beyond monotonicity: the case of negative
+     comonotonicity. arXiv preprint arXiv:2210.13831, 2022.
+
+[29] Benjamin Grimmer, Haihao Lu, Pratik Worah, and Vahab Mirrokni. The landscape of the
+     proximal point method for nonconvex-nonconcave minimax optimization. arXiv preprint
+     arXiv:2006.08667, 2020.
+
+[30] Saeed Hajizadeh, Haihao Lu, and Benjamin Grimmer. On the linear convergence of
+     extra-gradient methods for nonconvex-nonconcave minimax problems. arXiv preprint
+     arXiv:2201.06167, 2022.
+
+[31] Philip Hartman and Guido Stampacchia. On some non-linear elliptic differential-functional
+     equations. Acta mathematica, 115:271–310, 1966.
+
+[32] Ya-Ping Hsieh, Panayotis Mertikopoulos, and Volkan Cevher. The limits of min-max optimiza-
+     tion algorithms: Convergence to spurious non-critical sets. In International Conference on
+     Machine Learning, pages 4337–4348. PMLR, 2021.
+
+[33] Alfredo N Iusem, Alejandro Jofré, Roberto Imbuzeiro Oliveira, and Philip Thompson. Extragra-
+     dient method with variance reduction for stochastic variational inequalities. SIAM Journal on
+     Optimization, 27(2):686–724, 2017.
+
+
+                                               12
+[34] Chi Jin, Praneeth Netrapalli, and Michael Jordan. What is local optimality in nonconvex-
+     nonconcave minimax optimization? In International conference on machine learning, pages
+     4880–4889. PMLR, 2020.
+[35] Hamed Karimi, Julie Nutini, and Mark Schmidt. Linear convergence of gradient and proximal-
+     gradient methods under the Polyak-Łojasiewicz condition. In Joint European conference on
+     machine learning and knowledge discovery in databases, pages 795–811. Springer, 2016.
+[36] Galina M Korpelevich. The extragradient method for finding saddle points and other problems.
+     Matecon, 12:747–756, 1976.
+[37] Sucheol Lee and Donghwan Kim. Fast extra gradient methods for smooth structured nonconvex-
+     nonconcave minimax problems. Advances in Neural Information Processing Systems, 34:22588–
+     22600, 2021.
+[38] Daniel Levy, Yair Carmon, John C Duchi, and Aaron Sidford. Large-scale methods for
+     distributionally robust optimization. Advances in Neural Information Processing Systems,
+     33:8847–8860, 2020.
+[39] Guoyin Li and Ting Kei Pong. Calculus of the exponent of Kurdyka–Łojasiewicz inequality
+     and its applications to linear convergence of first-order methods. Foundations of Computational
+     Mathematics, 18(5):1199–1232, 2018.
+[40] Jiajin Li, Linglingzhi Zhu, and Anthony Man-Cho So. Nonsmooth nonconvex-nonconcave
+     minimax optimization: Primal-dual balancing and iteration complexity analysis. arXiv preprint
+     arXiv:2209.10825, 2022.
+[41] Tianyi Lin, Chi Jin, and Michael Jordan. On gradient descent ascent for nonconvex-concave
+     minimax problems. In International Conference on Machine Learning, pages 6083–6093.
+     PMLR, 2020.
+[42] Mingrui Liu, Youssef Mroueh, Jerret Ross, Wei Zhang, Xiaodong Cui, Payel Das, and Tianbao
+     Yang. Towards better understanding of adaptive gradient algorithms in generative adversarial
+     nets. arXiv preprint arXiv:1912.11940, 2019.
+[43] Mingrui Liu, Hassan Rafique, Qihang Lin, and Tianbao Yang. First-order convergence theory
+     for weakly-convex-weakly-concave min-max problems. Journal of Machine Learning Research,
+     22:169–1, 2021.
+[44] Aleksander Madry, Aleksandar Makelov, Ludwig Schmidt, Dimitris Tsipras, and Adrian Vladu.
+     Towards deep learning models resistant to adversarial attacks. arXiv preprint arXiv:1706.06083,
+     2017.
+[45] Panayotis Mertikopoulos, Bruno Lecouat, Houssam Zenati, Chuan-Sheng Foo, Vijay Chan-
+     drasekhar, and Georgios Piliouras. Optimistic mirror descent in saddle-point problems: Going
+     the extra (gradient) mile. arXiv preprint arXiv:1807.02629, 2018.
+[46] Arkadi Nemirovski. Prox-method with rate of convergence o(1/t) for variational inequali-
+     ties with lipschitz continuous monotone operators and smooth convex-concave saddle point
+     problems. SIAM Journal on Optimization, 15(1):229–251, 2004.
+[47] Maher Nouiehed, Maziar Sanjabi, Tianjian Huang, Jason D Lee, and Meisam Razaviyayn.
+     Solving a class of non-convex min-max games using iterative first order methods. Advances in
+     Neural Information Processing Systems, 32, 2019.
+[48] Shayegan Omidshafiei, Jason Pazis, Christopher Amato, Jonathan P How, and John Vian. Deep
+     decentralized multi-task multi-agent reinforcement learning under partial observability. In
+     International Conference on Machine Learning, pages 2681–2690. PMLR, 2017.
+[49] Jong-Shi Pang. A posteriori error bounds for the linearly-constrained variational inequality
+     problem. Mathematics of Operations Research, 12(3):474–484, 1987.
+[50] Thomas Pethick, Panagiotis Patrinos, Olivier Fercoq, Volkan Cevherå, et al. Escaping limit
+     cycles: Global convergence for constrained nonconvex-nonconcave minimax problems. In
+     International Conference on Learning Representations, 2022.
+
+
+                                                13
+[51] Boris T Polyak. Gradient methods for solving equations and inequalities. USSR Computational
+     Mathematics and Mathematical Physics, 4(6):17–32, 1964.
+[52] R Tyrrell Rockafellar and Roger J-B Wets. Variational analysis, volume 317. Springer Science
+     & Business Media, 2009.
+[53] Aman Sinha, Hongseok Namkoong, Riccardo Volpi, and John Duchi. Certifying some dis-
+     tributional robustness with principled adversarial training. arXiv preprint arXiv:1710.10571,
+     2017.
+[54] Maurice Sion. On general minimax theorems. Pacific Journal of Mathematics, 8(1):171–176,
+     1958.
+[55] Chaobing Song, Zhengyuan Zhou, Yichao Zhou, Yong Jiang, and Yi Ma. Optimistic dual ex-
+     trapolation for coherent non-monotone variational inequalities. Advances in Neural Information
+     Processing Systems, 33:14303–14314, 2020.
+[56] Yuanhao Wang, Guodong Zhang, and Jimmy Ba. On solving minimax optimization locally: A
+     follow-the-ridge approach. arXiv preprint arXiv:1910.07512, 2019.
+[57] Zi Xu, Huiling Zhang, Yang Xu, and Guanghui Lan. A unified single-loop alternating gradient
+     projection algorithm for nonconvex-concave and convex-nonconcave minimax problems. arXiv
+     preprint arXiv:2006.02032, 2020.
+[58] Junchi Yang, Negar Kiyavash, and Niao He. Global convergence and variance-reduced optimiza-
+     tion for a class of nonconvex-nonconcave minimax problems. arXiv preprint arXiv:2002.09621,
+     2020.
+[59] Junchi Yang, Antonio Orvieto, Aurelien Lucchi, and Niao He. Faster single-loop algorithms
+     for minimax optimization without strong concavity. In International Conference on Artificial
+     Intelligence and Statistics, pages 5485–5517. PMLR, 2022.
+[60] TaeHo Yoon and Ernest K Ryu. Accelerated algorithms for smooth convex-concave minimax
+     problems with o(1/k 2 ) rate on squared gradient norm. In International Conference on Machine
+     Learning, pages 12098–12109. PMLR, 2021.
+[61] Peiran Yu, Guoyin Li, and Ting Kei Pong. Kurdyka–Łojasiewicz exponent via inf-projection.
+     Foundations of Computational Mathematics, 22(4):1171–1217, 2022.
+[62] Jiawei Zhang, Peijun Xiao, Ruoyu Sun, and Zhiquan Luo. A single-loop smoothed gradient
+     descent-ascent algorithm for nonconvex-concave min-max problems. Advances in Neural
+     Information Processing Systems, 33:7377–7389, 2020.
+
+
+
+
+                                                14
+A    Organization of the Appendix
+We organize the appendix as follows:
+
+       • The related work and the four challenging nonconvex-nonconcave examples are listed in
+         Section B;
+       • Notations and some useful lemmas such as Lipschitz error bounds are provided in Section
+         C;
+       • The characterization of changes in the Lyapunov function between successive iterations is
+         established in Section D;
+       • The proof of Theorem 1 is given in Section E;
+       • The proof of proximal and dual error bounds are given in Section F;
+       • The proof of Theorem 1 is given in Section G;
+       • The convergence proof for (non)convex-nonconcave problem is provided in Section H.
+       • The proof of Theorem 2 is provided in Section I;
+       • The quantitative relationship between different notions of the stationary point is provided in
+         Section J.
+       • The properties of examples mentioned in Section 4.3 are checked in Section K. We also show
+         that the wrong selection of smoothing sides will result in slow convergence for S-GDA.
+
+B    Related Works
+There are three representative types of regularity conditions in the literature to restrict the problem
+class that algorithms are developed to get rid of the limit cycle.
+
+Polyak-Łojasiewicz (PŁ) condition The PŁ condition (4) was originally proposed by [51] and
+is a crucial tool for establishing linear convergence of first-order algorithms for pure minimization
+problems [35]. Suppose that the problem maxx∈Rd h(x) has a nonempty solution set and a finite
+optimal value. The PŁ condition states that there exist a constant µ > 0 such that for any x ∈ Rd ,
+                                                                     
+                                1           2
+                                  ∥∇h(x)∥ ≥ µ h(x) − min h(x) .                                    (4)
+                                2                           x∈Rd
+
+There is a host of works trying to invoke the PŁ condition on the dual function f (x, ·) [59, 47, 22, 58].
+Unfortunately, we would like to point out that this condition is too restrictive and inherently avoid the
+main difficulty in addressing general nonconvex-nonconcave minimax problems. With PŁ condition
+imposed on the dual function, the inner maximization value function ϕ(·) = maxy∈Y f (·, y) is L-
+smooth [47, Lemma A.5]. Thus, the dual update can naturally be controlled by the primal since we can
+regard minimax problems as pure smooth (weakly convex) minimization problems over x. However,
+for general cases, the inner value function ϕ may not even be Lipschitz. Recently, [47] proposed
+a so-called multi-step GDA method with an iteration complexity of O(log(ϵ−1 )ϵ−2 ). [22] further
+developed the single-loop two-timescale GDA method to better take the computational tractability
+into account and the complexity is improved to O(ϵ−2 ). Following the smoothing (extrapolation)
+technique developed in [62], [59] extended the proposed smoothed GDA to the stochastic setting and
+obtained an iteration complexity of O(ϵ−4 ).
+
+Varitional Inequality (VI) Variational inequalities can be regarded as generalizations of minimax
+optimization problems [20]. In convex-concave minimax optimization, finding a saddle point is
+equivalent to solving the Stampacchia Variational Inequality (SVI):
+                                   ⟨G(u⋆ ), u − u⋆ ⟩ ≥ 0,    ∀u ∈ U.                                  (5)
+Here u := [x; y], u⋆ is the optimal solution, and the operator G is a gradient operator: G(u) :=
+[∇x f (x, y); −∇y f (x, y)] with U = X × Y. The solution of (5) is referred to as a strong solution of
+the VI corresponding to G and U [31]. For the nonconvex-nonconcave minimax problem, without
+
+
+                                                   15
+the monotonicity of G, the solution of SVI may not even exist. One alternative condition is to assume
+the existence of solutions u⋆ for the Minty Variational Inequality (MVI):
+                                   ⟨G(u), u − u⋆ ⟩ ≥ 0,     ∀u ∈ U.                                   (6)
+The solution of (6) is called a weak solution of the VI [24]. In the setting where G is continuous
+and monotone, the solution sets of (5) and (6) are equivalent. However, these two solution sets are
+different in general and a weak solution may not exist when a strong solution exists. Many works
+have established the convergence results under the MVI condition or its variants [21, 28, 45, 43, 42,
+17, 55, 8, 23]. Although MVI leads to convergence, it is hard to check in practice and is inapplicable
+to many functions (see examples in Section 4.3 ). A natural question is: Can we further relax the
+MVI condition to ensure convergence? One possible way is to relax the nonnegative lower bound to a
+negative one [33, 37, 11, 12, 21], i.e., the so-called weak MVI condition:
+                                                     ρ
+                             ⟨G(u), u − u⋆ ⟩ ≥ − ∥G(u)∥2 , ∀u ∈ U.
+                                                     2
+                                1
+Here, we restricted ρ ∈ [0, 4L    ) and [21] proposed a Generalized extragradient method (Generalized
+                   −2
+EGM) with O(ϵ ) iteration complexity. To include a wider function class, [50] enlarged the range
+of ρ to [0, L1 ) and ρ can be larger if more curvature information of f is involved. However, for general
+smooth nonconvex-nonconcave problems, various VI conditions are hard to check and ρ would easily
+violate the constraints. In this case, the proposed CurvatureEG+ still suffers from the limit cycle
+issue.
+
+α-interaction dominant condition        Another line of work is to impose the α-interaction dominant
+conditions (7a), (7b) on f , i.e.,
+                 ∇2xx f (x, y) + ∇2xy f (x, y)(ηI − ∇2yy f (x, y))−1 ∇2yx f (x, y) ⪰ αI,            (7a)
+               −∇2yy f (x, y) + ∇2yx f (x, y)(ηI + ∇2xx f (x, y))−1 ∇2xy f (x, y) ⪰ αI.             (7b)
+Intuitively, this condition is to characterize how the interaction part of f affects the landscape of
+saddle envelope fη (x, y) = minz∈X maxv∈Y f (z, v) + η2 ∥x − z∥2 − η2 ∥y − v∥2 [5]. We say α is in
+the interaction dominant regime if α in (7a), (7b) is a sufficiently large positive number and in the
+interaction weak regime when α is a small but nonzero positive number. Convergence results for the
+damped proximal point method (Damped PPM) can only be obtained for these two regimes [29].
+Otherwise, the method may fall into the limit cycle or even diverge. Unfortunately, conditions (7a)
+and (7b) only hold with α = −L < 0 for general L-smooth nonconvex-nonconcave function, which
+will dramatically restrict the problem class. Moreover, second-order information of f is required. For
+instance, if we choose Exponential Linear Units (ELU) with a = 1 [14] as the activation function in
+neural networks, f is L-smooth but not twice differentiable. [29] studied the convergence of Damped
+PPM and showed that in the interaction dominant regime, their method converges with only one-sided
+dominance. In the interaction weak regime, their method also enjoys a local convergence rate of
+O(log(ϵ−1 )). Taking computational efficiency into consideration, [30] developed the Damped EGM,
+which has an iteration complexity of O(log(ϵ−1 )) under two-sided dominance conditions.
+There are four representative challenging nonconvex-nonconcave examples in the literature, which
+have been mentioned in Section 4.3.
+
+“Bilinearly-coupled minimax” example The first one is the “Bilinearly-coupled Minimax” ex-
+ample (3) with A = 10. It is a representative example to showcase the limit cycle phenomenon as
+it breaks the α-dominant condition. When the bilinear intersection term between primal and dual
+variables, i.e., x and y, is moderate, it becomes uncertain which variable, either the primal or dual,
+holds dominance over the other. As a result, this particular example poses a great challenge in terms
+of ensuring convergence.
+
+“Forsaken” example The second one is the “Forsaken” example considered in [32, Example 5.2],
+i.e.,
+                         min max x(y − 0.45) + ϕ(x) − ϕ(y),                             (8)
+                                x∈X y∈Y
+
+where ϕ(z) = 14 z 2 − 21 z 4 + 16 z 6 and X = Y = {z : −1.5 ≤ z ≤ 1.5}. This example serves as a
+representative case, highlighting the limitations of min-max optimization algorithms. It demonstrates
+
+
+                                                   16
+                   Optimization problems       Function values      Optimal solutions
+                   min F (x, y, z, v)          d(y, z, v)           x(y, z, v)
+                   x∈X
+                   max F (x, y, z, v)          h(x, z, v)           y(x, z, v)
+                    y∈Y
+                   min max F (x, y, z, v)      p(z, v)
+                   x∈X y∈Y
+                   min h(x, z, v)              p(z, v)              x(z, v) = x(y(z, v), z, v)
+                   x∈X
+                   max d(y, z, v)              p(z, v)              y(z, v) = y(x(z, v), z, v)
+                    y∈Y
+                    min p(z, v)                g(v)                 z(v)
+                   z∈Rn
+                   max p(z, v)                 q(z)                 v(z)
+                   v∈Rd
+
+                                                Table 1: Notation
+
+
+situations where standard algorithms fail to converge to the desired critical points but instead converge
+to spurious, non-critical points. Specifically, for problem (8), two spurious limit cycles exist across
+the entire domain. Worse, the one closer to the optimal solution [x⋆ ; y ⋆ ] ≃ [0.08; 0.4] is unstable,
+which potentially pushes the trajectories to fall into the recurrent orbit.
+
+“Sixth-order polynomial” example The third one is a sixth-order polynomial scaled by an expo-
+nential function. It is studied in [18, 56, 13], i.e.,
+                    min max(4x2 − (y − 3x + 0.05x3 )2 − 0.1y 4 ) exp(−0.01(x2 + y 2 )),
+                    x∈X y∈Y
+
+where X = Y = {z : −2 ≤ z ≤ 2}. It is shown in [56] that existing first-order methods will suffer
+from limit cycles around [x∗ ; y ∗ ] = [0; 0]. As far as we know, all existing convergence results rely
+on second-order information. Therefore, it is intriguing to investigate the potential for ensuring
+convergence using first-order methods.
+
+“PolarGame” example               The last example is constructed in [50, Example 3]:
+                       G(u) = [∇x f (x, y); −∇y f (x, y)] = [Φ(x, y) − y, Φ(y, x) + x],
+where u = [x; y] satisfy u ∈ X × Y with X = Y = {z : −1 ≤ z ≤ 1} and Φ(x, y) =
+x(−1 + x2 + y 2 )(−9 + 16x2 + 16y 2 ). It has been verified that there exist limit cycles at ∥u∥ = 1
+3
+  and ∥u∥ = 34 , which definitely make the iterates hard to converge to [x∗ ; y ∗ ] = [0; 0]. To further
+demonstrate the effectiveness of our DS-GDA, we intentionally initialize the algorithm on the limit
+cycle ∥u∥ = 1.
+
+C        Notation and Useful Lemmas
+We first list some useful notations in Table 1. In the following parts, some technical lemmas are
+presented. Recall that r1 > Lx and r2 > Ly .
+
+Lemma 1 For any x, x′ ∈ X , y, y ′ ∈ Y, z ∈ Rn and v ∈ Rd , it follows that
+r1 − Lx                                                                                    Lx + r1
+        ∥x − x′ ∥2 ≤ F (x′ , y, z, v) − F (x, y, z, v) − ⟨∇x F (x, y, z, v), x′ − x⟩ ≤             ∥x − x′ ∥2 ,
+   2                                                                                          2
+   Ly + r2                                                                                   Ly − r2
+−          ∥y − y ′ ∥2 ≤ F (x, y ′ , z, v) − F (x, y, z, v) − ⟨∇y F (x, y, z, v), y ′ − y⟩ ≤         ∥y − y ′ ∥2 .
+      2                                                                                         2
+Proof Since f is L-smooth (from the Assumption 1), we have
+                 Lx                                                                 Lx
+               −    ∥x − x′ ∥2 ≤ f (x′ , y) − f (x, y) − ⟨∇x f (x, y), x′ − x⟩ ≤       ∥x − x′ ∥2 ,
+                  2                                                                  2                  (9)
+                 Ly                                                                 Ly
+               −    ∥y − y ′ ∥2 ≤ f (x, y ′ ) − f (x, y) − ⟨∇y f (x, y), y ′ − y⟩ ≤    ∥y − y ′ ∥2 .
+                 2                                                                  2
+    3
+        ∥ · ∥ represents the ℓ2 -norm.
+
+
+                                                         17
+On the other hand, we know that
+     F (x′ , y, z, v) − F (x, y, z, v) − ⟨∇x F (x, y, z, v), x′ − x⟩
+                                                                           r1 ′        r1
+    = f (x′ , y) − f (x, y) − ⟨∇x f (x, y) + r1 (x − z), x′ − x⟩ +           ∥x − z∥2 − ∥x − z∥2                 (10)
+                                                                           2           2
+            ′                                     ′      r1
+   = f (x , y) − f (x, y) − ⟨∇x f (x, y), x − x⟩ + ∥x′ − x∥2
+                                                         2
+and similarly
+      F (x, y ′ , z, v) − F (x, y, z, v) − ⟨∇y F (x, y, z, v), y ′ − y⟩
+                                                                           r2 ′        r2
+    = f (x, y ′ ) − f (x, y) − ⟨∇y f (x, y) − r2 (y − v), y ′ − y⟩ −         ∥y − v∥2 + ∥y − v∥2                 (11)
+                                                                           2           2
+                                                     r2
+  = f (x, y ′ ) − f (x, y) − ⟨∇y f (x, y), y ′ − y⟩ − ∥y ′ − y∥2 .
+                                                     2
+Combing (9), (10) and (11), we directly obtain the desired results.                                                ⊓
+                                                                                                                   ⊔
+                                                                         y                 L
+Lemma 2 (Lipschitz type error bound conditions) Suppose that r2 > ( r1 −L  x
+                                                                              + 2)Ly , then for
+        ′          ′         ′   n        ′   d
+any x, x ∈ X , y, y ∈ Y, z, z ∈ R and v, v ∈ R . Then the following inequalities hold:
+      (i) ∥x(y ′ , z, v) − x(y, z, v)∥ ≤ σ1 ∥y ′ − y∥,
+     (ii) ∥x(y, z ′ , v) − x(y, z, v)∥ ≤ σ2 ∥z − z ′ ∥,
+    (iii) ∥x(z ′ , v) − x(z, v)∥ ≤ σ2 ∥z − z ′ ∥,
+     (iv) ∥y(z, v) − y(z ′ , v)∥ ≤ σ3 ∥z − z ′ ∥,
+     (v) ∥y(x, z, v) − y(x′ , z, v)∥ ≤ σ4 ∥x − x′ ∥,
+     (vi) ∥y(x, z, v) − y(x, z, v ′ )∥ ≤ σ5 ∥v − v ′ ∥,
+    (vii) ∥y(z, v) − y(z, v ′ )∥ ≤ σ5 ∥v − v ′ ∥,
+                Ly +r1 −Lx         r1          r1 σ1   σ2        Lx +r2 −Ly             r2
+where σ1 =        r1 −Lx , σ2 = r1 −Lx , σ3 = r2 −Ly + σ1 , σ4 =   r2 −Ly , and σ5 = r2 −Ly .
+
+Proof (i) From Lemma 1, we know that
+                                                             r1 − Lx
+F (x(y, z, v), y ′ , z, v) − F (x(y ′ , z, v), y ′ , z, v) ≥         ∥x(y, z, v) − x(y ′ , z, v)∥2 ,
+                                                                 2
+                                                                                                       Ly − r2
+F (x(y, z, v), y ′ , z, v) − F (x(y, z, v), y, z, v) ≤ ⟨∇y F (x(y, z, v), y, z, v), y ′ − y⟩ +                 ∥y − y ′ ∥2 ,
+                                                                                                          2
+                                                                                                         Ly + r2
+F (x(y ′ , z, v), y, z, v) − F (x(y ′ , z, v), y ′ , z, v) ≤ ⟨∇y F (x(y ′ , z, v), y, z, v), y − y ′ ⟩ +         ∥y − y ′ ∥2 ,
+                                                                                                            2
+                                                            Lx − r1
+F (x(y, z, v), y, z, v) − F (x(y ′ , z, v), y, z, v) ≤              ∥x(y, z, v) − x(y ′ , z, v)∥2 .
+                                                               2
+Combining above inequalities, one has that
+                (r1 − Lx )∥x(y, z, v) − x(y ′ , z, v)∥2
+            ≤ ⟨∇y F (x(y, z, v), y, z, v) − ∇y F (x(y ′ , z, v), y, z, v), y ′ − y⟩ + Ly ∥y − y ′ ∥2
+             ≤ Ly ∥x(y ′ , z, v) − x(y, z, v)∥∥y ′ − y∥ + Ly ∥y − y ′ ∥2 ,
+where the second inequality is from Cauchy-Schwarz inequality and L-smooth property. Let ξ :=
+∥x(y ′ , z, v) − x(y, z, v)∥/∥y − y ′ ∥. Then it follows that
+                                                      Ly              Ly
+                                          ξ2 ≤                  +           ξ.
+                                                   r1 − Lx         r1 − Lx
+                                                                          √ 2
+                                                                           Ly +2r1 Ly −2Lx Ly    L +r1 −Lx
+Consequently, utilizing AM-GM inequality we derive ξ ≤                          r1 −Lx        ≤ yr1 −L    x
+                                                                                                              := σ1 .
+(ii-iii) Again from Lemma 1, we know that
+                                                                    r1 − Lx
+       F (x(y, z, v), y, z ′ , v) − F (x(y, z ′ , v), y, z ′ , v) ≥           ∥x(y, z, v) − x(y, z ′ , v)∥2 ,
+                                                                         2                                      (12)
+                                                                   Lx − r1
+       F (x(y, z, v), y, z, v) − F (x(y, z ′ , v), y, z, v) ≤               ∥x(y, z, v) − x(y, z ′ , v)∥2 ,
+                                                                       2
+
+                                                           18
+From the definition of F , we know that
+                                                                     r1 ′
+         F (x(y, z, v), y, z ′ , v) − F (x(y, z, v), y, z, v) =         ⟨z + z − 2x(y, z, v), z ′ − z⟩,
+                                                                     2                                         (13)
+                                                                      r1
+         F (x(y, z ′ , v), y, z, v) − F (x(y, z ′ , v), y, z ′ , v) = ⟨z + z ′ − 2x(y, z ′ , v), z − z ′ ⟩.
+                                                                       2
+Incorporating (12), (13) and using the Cauchy-Schwarz inequality, we have
+
+             (r1 − Lx )∥x(y, z, v) − x(y, z ′ , v)∥2 ≤ r1 ⟨x(y, z ′ , v) − x(y, z, v), z ′ − z⟩
+                                                          ≤ r1 ∥x(y, z ′ , v) − x(y, z, v)∥∥z ′ − z∥,
+
+which completes the proof of (ii). Moreover, since maxy∈Y F (·, y, ·, ·) is (r1 − Lx )-strongly convex
+in x, the similar argument leads to (iii).
+(iv) We will now proceed to prove inequality (iv). From Lemma 1, we know that
+                                                               r2 − Ly
+                 d(y(z, v), z, v) − d(y(z ′ , v), z, v) ≥              ∥y(z, v) − y(z ′ , v)∥2 ,
+                                                                  2
+                                                                Ly − r2
+                 d(y(z, v), z ′ , v) − d(y(z ′ , v), z ′ , v) ≤         ∥y(z, v) − y(z ′ , v)∥2 .
+                                                                    2
+On the other hand, we have
+                   d(y(z, v), z, v) − d(y(z, v), z ′ , v)
+                ≤ F (x(y(z, v), z ′ , v), y(z, v), z, v) − F (x(y(z, v), z ′ , v), y(z, v), z ′ , v)
+                  r1
+                = ⟨z + z ′ − 2x(y(z, v), z ′ , v), z − z ′ ⟩
+                  2
+and
+                  d(y(z ′ , v), z ′ , v) − d(y(z ′ , v), z, v)
+            ≤ F (x(y(z ′ , v), z, v), y(z ′ , v), z ′ , v) − F (x(y(z ′ , v), z, v), y(z ′ , v), z, v)
+               r1
+            = ⟨z ′ + z − 2x(y(z ′ , v), z, v), z ′ − z⟩.
+               2
+Armed with these inequalities, we conclude that
+
+       (r2 − Ly )∥y(z, v) − y(z ′ , v)∥2 ≤ r1 ⟨x(y(z ′ , v), z, v) − x(y(z, v), z ′ , v), z − z ′ ⟩
+                                              ≤ r1 ∥z − z ′ ∥ (σ1 ∥y(z, v) − y(z ′ , v)∥ + σ2 ∥z − z ′ ∥)
+                                              ≤ r1 σ1 ∥z − z ′ ∥∥y(z, v) − y(z ′ , v)∥ + r1 σ2 ∥z − z ′ ∥2 ,
+                                                                                                    ′
+where the last inequality is from error bounds (i) and (ii). Let ξ := ∥y(z,v)−y(z
+                                                                           ∥z−z ′ ∥
+                                                                                    ,v)∥
+                                                                                         , we have
+ 2    r1 σ 1     r1 σ2
+ξ ≤ r2 −Ly ξ + r2 −Ly . Using AM-GM inequality, we obtain
+
+                               ∥y(z, v) − y(z ′ , v)∥     r1 σ1   σ2
+                                           ′
+                                                      ≤         +    := σ3 .
+                                    ∥z − z ∥            r2 − Ly   σ1
+Next, we consider (v). Still from Lemma 1, we have the following inequalities:
+                                                          r2 − Ly
+F (x, y(x, z, v), z, v) − F (x, y(x′ , z, v), z, v) ≥             ∥y(x, z, v) − y(x′ , z, v)∥2 ,
+                                                             2
+                                                           Ly − r2
+F (x′ , y(x, z, v), z, v) − F (x′ , y(x′ , z, v), z, v) ≤          ∥y(x, z, v) − y(x′ , z, v)∥2 ,
+                                                               2
+                                                                                                   Lx + r1
+F (x, y(x, z, v), z, v) − F (x′ , y(x, z, v), z, v) ≤ ⟨∇x F (x′ , y(x, z, v), z, v), x − x′ ⟩ +            ∥x − x′ ∥2 ,
+                                                                                                      2
+                                                                                                     Lx − r1
+F (x′ , y(x′ , z, v), z, v) − F (x, y(x′ , z, v), z, v) ≤ ⟨∇x F (x′ , y(x′ , z, v), z, v), x′ − x⟩ +         ∥x − x′ ∥2 .
+                                                                                                        2
+Summing them up, we derive that
+   (r2 − Ly )∥y(x, z, v) − y(x′ , z, v)∥2 ≤ Lx ∥x − x′ ∥2 + Lx ∥x − x′ ∥∥y(x, z, v) − y(x′ , z, v)∥.
+
+
+                                                          19
+             ∥y(x,z,v)−y(x′ ,z,v)∥                                     Lx
+Let ξ :=           ∥x−x′ ∥         .    Then, we have ξ 2 ≤          r2 −Ly   + r2L−L
+                                                                                    x
+                                                                                      y
+                                                                                        ξ and consequently ξ ≤
+Lx +r2 −Ly
+  r2 −Ly   = σ4 .
+(vi-viii) From the definition of F , we get
+                                                                  r2 ′
+        F (x, y(x, z, v), z, v) − F (x, y(x, z, v), z, v ′ ) =       ⟨v + v − 2y(x, z, v), v ′ − v⟩,
+                                                                  2
+                                                                   r2
+      F (x, y(x, z, v ′ ), z, v ′ ) − F (x, y(x, z, v ′ ), z, v) = ⟨v + v ′ − 2y(x, z, v ′ ), v − v ′ ⟩.
+                                                                    2
+Moreover, by the strong concavity of F (x, ·, z, v), we have
+                                                                 r2 − Ly
+       F (x, y(x, z, v), z, v) − F (x, y(x, z, v ′ ), z, v) ≥            ∥y(x, z, v) − y(x, z, v ′ )∥2 ,
+                                                                    2
+                                                                  Ly − r2
+     F (x, y(x, z, v), z, v ′ ) − F (x, y(x, z, v ′ ), z, v ′ ) ≤         ∥y(x, z, v) − y(x, z, v ′ )∥2 .
+                                                                      2
+Armed with these inequalities and Cauchy-Schwarz inequality, we conclude that
+             (r2 − Ly )∥y(x, z, v) − y(x, z, v ′ )∥2 ≤ r2 ⟨y(x, z, v)′ − y(x, z, v), v ′ − v⟩
+                                                            ≤ r2 ∥y(x, z, v ′ ) − y(x, z, v)∥∥v − v ′ ∥,
+which gives the inequality (vi). Since d(·, z, v) = minx∈X F (x, ·, z, v) is (r2 −Ly )-strongly concave,
+similarly we can derive the Lipschitz property of y(z, v), as shown in (vii).                         ⊓
+                                                                                                      ⊔
+
+Lemma 3 (L-smooth property of dual function) For any fixed z ∈ Rn , v ∈ Rd , the dual function
+d(·, z, v) is continuously differentiable with the gradient ∇y d(y, z, v) = ∇y F (x(y, z, v), y, z, v) and
+                               ∥∇y d(y, z, v) − ∇y d(y ′ , z, v)∥ ≤ Ld ∥y − y ′ ∥,
+where Ld := Ly σ1 + Ly + r2 .
+
+Proof Using Danskin’s theorem, we know that d(·, z, v) is differentiable with ∇y d(y, z, v) =
+∇y F (x(y, z, v), y, z, v). Also, we know from the L-smooth property of f that
+    ∥∇y d(y, z, v) − ∇y d(y ′ , z, v)∥ = ∥∇y F (x(y, z, v), y, z, v) − ∇y F (x(y ′ , z, v), y ′ , z, v)∥
+                                            ≤ ∥∇y F (x(y, z, v), y, z, v) − ∇y F (x(y ′ , z, v), y, z, v)∥+
+                                                ∥∇y F (x(y ′ , z, v), y, z, v) − ∇y F (x(y ′ , z, v), y ′ , z, v)∥
+                                            ≤ Ly ∥x(y ′ , z, v) − x(y, z, v)∥ + (Ly + r2 )∥y − y ′ ∥
+                                            ≤ (Ly σ1 + Ly + r2 )∥y − y ′ ∥ = Ld ∥y − y ′ ∥,
+where the last inequality is due to the error bound in Lemma 2 (i).                                                  ⊓
+                                                                                                                     ⊔
+Recall that y+ (z, v) = projY (y + α∇y F (x(y, z, v), y, z, v)). Incorporating the iterates of DS-GDA,
+we have the following error bounds:
+Lemma 4 For any t ≥ 0, the following inequalities hold:
+      (i) ∥xt+1 − x(y t , z t , v t )∥ ≤ σ6 ∥xt+1 − xt ∥,
+     (ii) ∥y t+1 − y(xt+1 , z t , v t )∥ ≤ σ7 ∥y t+1 − y t ∥,
+    (iii) ∥y(z t , v t ) − y t ∥ ≤ σ8 ∥y t − y+
+                                              t
+                                                (z t , v t )∥,
+    (iv) ∥y t+1 − y+
+                   t
+                     (z t , v t )∥ ≤ Ly ασ6 ∥xt − xt+1 ∥,
+                             2αr2 +1             1+αLd
+where σ6 = cr2cr1 +1
+              1 −cLx
+                     , σ7 = αr2 −αLy
+                                     , and σ8 = α(r 2 −Ly )
+                                                            .
+
+Proof (i-iii) First, we consider (i), which is also called “primal error bound”. From Lemma 1, we
+know that the mapping ∇x F (·, y, z, v) is (r1 − Lx )-strongly monotone and Lipschitz continuous
+with constant (r1 + Lx ) on set X for all y ∈ Y, z ∈ Rn , v ∈ Rd . Adopting the proof in [49, Theorem
+3.1], we can easily derive that
+                                                           cLx + cr1 + 1 t+1
+                            ∥xt − x(y t , z t , v t )∥ ≤                ∥x   − xt ∥,
+                                                             cr1 − cLx
+
+                                                            20
+which implies that
+                                                                                                               2cr1 + 1
+       ∥xt+1 − x(y t , z t , v t )∥ ≤ ∥xt+1 − xt ∥ + ∥xt − x(y t , z t , v t )∥ ≤                                       ∥xt+1 − xt ∥.
+                                                                                                              cr1 − cLx
+Similarly, since −∇y F (x, ·, z, v) is (r2 − Ly )-strongly monotone and Lipschitz continuous with
+constant (r2 + Ly ) on Y for all x ∈ X , z ∈ Rn , v ∈ Rd , we can derive the “primal error bound” for
+yt in the inequality (ii). As for (iii), notice that y(z, v) = argmaxy∈Y d(y, z, v), the “primal error
+bound” is defined with operator ∇y d(·, z, v). Since d(·, z, v) = minx∈X F (x, ·, z, v) is (r2 − Ly )-
+strongly concave, the operator −∇y d(·, z, v) is (r2 − Ly )-strongly monotone. Moreover, from the
+Lemma 3, we find ∇y d(·, z, v) is Ld -Lipschitz continuous on Y for all z ∈ Rn , v ∈ Rd . Thus, (iii)
+can be derived correspondingly.
+(iv) Utilizing the inequality (i), we can further bound the desired term
+           ∥y t+1 − y+
+                     t
+                       (z t , v t )∥
+       = ∥ projY (y t + α∇y F (xt+1 , y t , z t , v t )) − projY (y t + α∇y F (x(y t , z t , v t ), y t , z t , v t ))∥
+       ≤ α∥∇y F (xt+1 , y t , z t , v t ) − ∇y F (x(y t , z t , v t ), y t , z t , v t )∥
+       ≤ αLy ∥xt+1 − x(y t , z t , v t )∥ ≤ Ly ασ6 ∥xt − xt+1 ∥,
+where the first inequality follows from the non-expansivity of the projection operator.                                                           ⊓
+                                                                                                                                                  ⊔
+
+D      Basic Descent Lemmas
+Lemma 5 (Primal descent) For any t ≥ 0, the following inequality holds:
+                                                                                  
+          t t t t             t+1 t+1 t+1 t+1                       1 Lx + r1
+     F (x , y , z , v ) ≥ F (x , y , z , v ) +                        −               ∥xt+1 − xt ∥2 +
+                                                                    c        2
+                                                                            r2 − Ly t+1
+                          ⟨∇y F (xt+1 , y t , z t , v t ), y t − y t+1 ⟩ +           ∥y    − y t ∥2 +
+                                                                               2
+                          2−β                                µ−2
+                                r1 ∥z t+1 − z t ∥2 +                r2 ∥v t+1 − v t ∥2 .
+                            2β                                 2µ
+
+Proof We firstly split the target into four parts as follows:
+    F (xt , y t , z t , v t ) − F (xt+1 , y t+1 , z t+1 , v t+1 )
+= F (xt , y t , z t , v t ) − F (xt+1 , y t , z t , v t ) + F (xt+1 , y t , z t , v t ) − F (xt+1 , y t+1 , z t , v t ) +
+  |                          {z                        } |                               {z                          }
+                                  1l                                                                 2l
+           t+1        t+1     t   t            t+1        t+1        t+1     t            t+1        t+1
+    F (x         ,y         , z , v ) − F (x         ,y         ,z         , v ) + F (x         ,y         , z t+1 , v t ) − F (xt+1 , y t+1 , z t+1 , v t+1 ) .
+    |                                  {z                                      } |                                          {z                              }
+                                       3l                                                                                  4l
+
+As for 1l, we have
+                                                                                                                       Lx + r1 t+1
+F (xt , y t , z t , v t ) − F (xt+1 , y t , z t , v t ) ≥ ⟨∇x F (xt , y t , z t , v t ), xt − xt+1 ⟩ −                        ∥x   − xt ∥2
+                                                                                                                        2
+                                                            1 Lx + r1
+                                                        ≥     −                    ∥xt+1 − xt ∥2 ,
+                                                            c         2
+where the first inequality is from Lemma 1 and the second is due to the projection update of xt+1 , i.e.,
+⟨xt − c∇x F (xt , y t , z t , v t ) − xt+1 , xt − xt+1 ⟩ ≤ 0. Next, from Lemma 1, one has for the inequality
+ 2lthat
+
+                                                                                                           r2 − Ly t+1 t 2
+F (xt+1 , y t , z t , v t )−F (xt+1 , y t+1 , z t , v t ) ≥ ⟨∇y F (xt+1 , y t , z t , v t ), y t −y t+1 ⟩+        ∥y −y ∥ .
+                                                                                                              2
+
+For 3l, on top of the update of z t+1 , i.e, z t+1 = z t + β(xt+1 − z t ), we obtain
+                                                                                                     2−β
+                  F (xt+1 , y t+1 , z t , v t ) − F (xt+1 , y t+1 , z t+1 , v t ) =                      r1 ∥z t+1 − z t ∥2 .
+                                                                                                      2β
+
+                                                                            21
+Similarly, as for 4l, following the update of v t+1 , i.e, v t+1 = v t + µ(y t+1 − v t ), we can verify that
+                                                                                 µ−2
+           F (xt+1 , y t+1 , z t+1 , v t ) − F (xt+1 , y t+1 , z t+1 , v t+1 ) =     r2 ∥v t+1 − v t ∥2 .
+                                                                                  2µ
+Combining all the above bounds leads to the conclusion.                                                   ⊓
+                                                                                                          ⊔
+
+Lemma 6 (Dual ascent) For any t ≥ 0, the following inequality holds:
+                                                      (2 − µ)r2 t+1
+    d(y t+1 , z t+1 , v t+1 ) ≥ d(y t , z t , v t ) +                ∥v         − v t ∥2 +
+                                                          2µ
+                                r1 t+1
+                                   ⟨z         + z t − 2x(y t+1 , z t+1 , v t ), z t+1 − z t ⟩ +
+                                 2
+                                                                                               Ld t+1
+                                ⟨∇y F (x(y t , z t , v t ), y t , z t , v t ), y t+1 − y t ⟩ −   ∥y   − y t ∥2 .
+                                                                                               2
+Proof The difference of the update for the dual function is controlled by the following three parts:
+              d(y t+1 , z t+1 , v t+1 ) − d(y t , z t , v t )
+          = d(y t+1 , z t+1 , v t+1 ) − d(y t+1 , z t+1 , v t ) + d(y t+1 , z t+1 , v t ) − d(y t+1 , z t , v t ) +
+            |                       {z                       } |                        {z                     }
+                                           1l                                                  2l
+                    t+1     t    t          t   t   t
+              d(y         , z , v ) − d(y , z , v ) .
+              |                   {z              }
+                                      3l
+
+For the first part, following from the update of v t+1 , we have
+                     r2                                      (2 − µ)r2 t+1
+               1l=       ∥y t+1 − v t ∥2 − ∥y t+1 − v t+1 ∥2 =         ∥v   − v t ∥2 .
+                     2                                           2µ
+For the second part,
+              2l = F (x(y t+1 , z t+1 , v t ), y t+1 , z t+1 , v t ) − F (x(y t+1 , z t , v t ), y t+1 , z t , v t )
+              ≥ F (x(y t+1 , z t+1 , v t ), y t+1 , z t+1 , v t ) − F (x(y t+1 , z t+1 , v t ), y t+1 , z t , v t )
+                 r1
+              = ⟨z t+1 + z t − 2x(y t+1 , z t+1 , v t ), z t+1 − z t ⟩.
+                 2
+Finally, consider the third part, from the Lemma 3, we get
+                                 t t t          t t t            t+1           Ld t+1
+               3l= ⟨∇y F (x(y , z , v ), y , z , v ), y              − yt ⟩ −       ∥y        − y t ∥2 .
+                                                                                2
+Combining the above inequalities finishes the proof.                                                                    ⊓
+                                                                                                                        ⊔
+
+Lemma 7 (Proximal descent) For all t ≥ 0, the following inequality holds:
+                                   r1
+              q(z t ) ≥ q(z t+1 ) + ⟨z t + z t+1 − 2x(z t , v(z t+1 )), z t − z t+1 ⟩.
+                                   2
+Proof From Sion’s minimax theorem [54], we have
+             q(z) = max p(z, v) = max min max F (x, y, z, v)
+                                  v                  v   x∈X y∈Y
+
+                            = max h(x(z, v), z, v) = max F (x(y(z, v), z, v), y(z, v), z, v).
+                                  v                             v
+Thus, it follows that
+       q(z t ) − q(z t+1 ) = h(x(z t , v(z t )), z t , v(z t )) − h(x(z t+1 , v(z t+1 )), z t+1 , v(z t+1 ))
+                                ≥ h(x(z t , v(z t+1 )), z t , v(z t+1 )) − h(x(z t+1 , v(z t+1 )), z t+1 , v(z t+1 ))
+                                ≥ h(x(z t , v(z t+1 )), z t , v(z t+1 )) − h(x(z t , v(z t+1 )), z t+1 , v(z t+1 ))
+                                ≥ F (x(z t , v(z t+1 )), y(x(z t , v(z t+1 )), z t+1 , v(z t+1 )), z t , v(z t+1 ))−
+                       F (x(z t , v(z t+1 )), y(x(z t , v(z t+1 )), z t+1 , v(z t+1 )), z t+1 , v(z t+1 ))
+                       r1
+                      = ⟨z t + z t+1 − 2x(z t , v(z t+1 )), z t − z t+1 ⟩.
+                       2
+The proof is complete.                                                                                                  ⊓
+                                                                                                                        ⊔
+
+
+                                                                22
+E     Proof of Theorem 1
+From the results in Lemmas 5, 6, and 7, we know that
+                                                                                  
+                                                                    1 Lx + r1
+    Φ(xt , y t , z t , v t ) ≥ Φ(xt+1 , y t+1 , z t+1 , v t+1 ) +     −                 ∥xt+1 − xt ∥2 +
+                                                                    c      2
+                                                  
+                                 r2 − Ly                                (2 − β)r1 t+1
+                                            − Ld ∥y t+1 − y t ∥2 +                     ∥z         − z t ∥2 +
+                                    2                                      2β
+                               (2 − µ)r2 t+1
+                                           ∥v      − v t ∥2 + ⟨∇y F (xt+1 , y t , z t , v t ), y t+1 − y t ⟩ +
+                                  2µ                            |                 {z                       }
+                                                                                              1l
+                                              t    t     t   t    t     t                  t+1
+                              2⟨∇y F (x(y , z , v ), y , z , v ) − ∇y F (x                       , y t , z t , v t ), y t+1 − y t ⟩ +
+                              |                                   {z                                                             }
+                                                                              2l
+                                        t         t+1             t+1       t+1
+                              2r1 ⟨x(z , v(z            )) − x(y , z              , v t ), z t+1 − z t ⟩ .
+                              |                                {z                                     }
+                                                                 3l
+                                                             t+1
+For the part    1l
+                 , using the projection update of y                , we have
+                                      t+1     t     t    t     t+1         1 t
+                           ⟨∇y F (x         , y , z , v ), y          − yt ⟩ ≥∥y − y t+1 ∥2 .
+                                                                           α
+The part 2lis due to the Lipschitz gradient property (see Assumption 1) and error bound (i) in Lemma
+4:
+                 2⟨∇y F (x(y t , z t , v t ), y t , z t , v t ) − ∇y F (xt+1 , y t , z t , v t ), y t+1 − y t ⟩
+                  ≥ − 2Ly ∥x(y t , z t , v t ) − xt+1 ∥∥y t+1 − y t ∥
+                  ≥ − Ly σ62 ∥y t+1 − y t ∥2 − Ly σ6−2 ∥x(y t , z t , v t ) − xt+1 ∥2
+                 ≥ − Ly σ62 ∥y t+1 − y t ∥2 − Ly ∥xt+1 − xt ∥2 .
+As for the part 3l, for any κ > 0 it follows that
+  2r1 ⟨x(z t , v(z t+1 )) − x(y t+1 , z t+1 , v t ), z t+1 − z t ⟩
+= 2r1 ⟨x(z t , v(z t+1 )) − x(z t+1 , v(z t+1 )), z t+1 − z t ⟩ + 2r1 ⟨x(z t+1 , v(z t+1 )) − x(y t+1 , z t+1 , v t ), z t+1 − z t ⟩
+                                     r1
+ ≥ − 2r1 σ2 ∥z t+1 − z t ∥2 − ∥z t+1 − z t ∥2 − r1 κ∥x(z t+1 , v(z t+1 )) − x(y t+1 , z t+1 , v t )∥2 ,
+                                      κ
+where the inequality is from the Cauchy-Schwarz inequality, AM-GM inequality, and error bound
+(iii) in Lemma 2. Hence,
+        Φ(xt , y t , z t , v t ) − Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+                                                                                          
+           1 Lx + r1                                             1     r2 − Ly
+     ≥       −                   − Ly ∥xt+1 − xt ∥2 +               +           − Ld − Ly σ62 ∥y t+1 − y t ∥2 +
+           c           2                                         α         2
+                                     
+             2−β                    1                          (2  − µ)r 2
+        r1              − 2σ2 −         ∥z t+1 − z t ∥2 +                  ∥v t+1 − v t ∥2 −
+               2β                   κ                               2µ
+       r1 κ ∥x(z t+1 , v(z t+1 )) − x(y t+1 , z t+1 , v t )∥2 .
+            |                     {z                        }
+                                      4l
+
+Next, we focus on the negative term. From the fact x(z, v) = x(y(z, v), z, v) and x(y, z, v) =
+x(y, z, v ′ ), the inequality 4lis bounded as follows:
+     ∥x(z t+1 , v(z t+1 )) − x(y t+1 , z t+1 , v t )∥2
+    ≤ 2∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                          t
+                                            (z t+1 ))∥2 + 2∥x(z t+1 , v+
+                                                                       t
+                                                                         (z t+1 )) − x(y t+1 , z t+1 , v t )∥2
+    ≤ 2∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                          t
+                                            (z t+1 ))∥2 + 2σ12 ∥y t+1 − y(z t+1 , v+
+                                                                                   t
+                                                                                     (z t+1 ))∥2 .
+                                                                                             (14)
+Here, the second inequality is due to the error bound (i) in Lemma 2. We can further simplify the
+second error term by (iii)-(iv) in Lemma 4 and (iv), (vii) in Lemma 2:
+  ∥y t+1 − y(z t+1 , v+
+                      t
+                        (z t+1 ))∥2
+≤ 3∥y t+1 − y(z t , v t )∥2 + 3∥y(z t , v t ) − y(z t+1 , v t )∥2 + 3∥y(z t+1 , v t ) − y(z t+1 , v+
+                                                                                                   t
+                                                                                                     (z t+1 ))∥2
+≤ 6L2y α2 σ62 ∥xt − xt+1 ∥2 + 6(σ8 + 1)2 ∥y t − y+
+                                                 t
+                                                   (z t , v t )∥2 + 3σ32 ∥z t − z t+1 ∥2 + 3σ52 ∥v t − v+
+                                                                                                        t
+                                                                                                           (z t+1 )∥2 .
+                                                                                                          (15)
+
+
+                                                                 23
+Plugging (15) into (14), we have
+         ∥x(z t+1 , v(z t+1 )) − x(y t+1 , z t+1 , v t )∥2
+      ≤ 2∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                            t
+                                              (z t+1 ))∥2 + 12L2y α2 σ12 σ62 ∥xt − xt+1 ∥2 +
+         12σ12 (σ8 + 1)2 ∥y t − y+
+                                 t
+                                   (z t , v t )∥2 + 6σ12 σ32 ∥z t − z t+1 ∥2 + 6σ12 σ52 ∥v t − v+
+                                                                                                t
+                                                                                                  (z t+1 )∥2 .
+                                                                                         r −L
+Summing theabove inequalitiesand letting s1 := 1c − Lx 2+r1 −Ly , s2 := α1 + 2 2 y −L :=d −Ly σ62 ,
+                  2−β         1
+and s3 := r1       2β − 2σ2 − κ         , we have
+
+  Φ(xt , y t , z t , v t ) − Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+                                                                (2 − µ)r2 t+1
+≥ s1 ∥xt+1 − xt ∥2 + s2 ∥y t+1 − y t ∥2 + s3 ∥z t+1 − z t ∥2 +               ∥v      − v t ∥2 −
+                                                                   2µ
+  12r1 κL2y α2 σ12 σ62 ∥xt − xt+1 ∥2 − 12r1 κσ12 (σ8 + 1)2 ∥y t − y+
+                                                                   t
+                                                                     (z t , v t )∥2 − 6r1 κσ12 σ32 ∥z t − z t+1 ∥2 −
+ 6r1 κσ12 σ52 ∥v t − v+
+                      t
+                        (z t+1 )∥2 − 2r1 κ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                                                             t
+                                                                               (z t+1 ))∥2
+= s1 − 12r1 κL2y α2 σ12 σ62 ∥xt − xt+1 ∥2 + s2 ∥y t+1 − y t ∥2 + s3 − 6r1 κσ12 σ32 ∥z t+1 − z t ∥2 +
+                                                                                        
+
+  (2 − µ)r2 t+1
+             ∥v    − v t ∥2 − 6r1 κσ12 σ52 ∥v t − v+t
+                                                      (z t+1 )∥2 − 12r1 κσ12 (σ8 + 1)2 ∥y t − y+
+                                                                                               t
+                                                                                                 (z t , v t )∥2 −
+     2µ
+ 2r1 κ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                         t
+                                           (z t+1 ))∥2 .
+                                                                                                          (16)
+Moreover, to make the terms in the upper bound consistent, by error bound (iv) in Lemma 4, we have
+                                      1
+                     ∥y t+1 − y t ∥2 ≥ ∥y t − y+
+                                               t
+                                                 (z t , v t )∥2 − ∥y t+1 − y+  t
+                                                                                 (z t , v t )∥2
+                                      2                                                                          (17)
+                                      1
+                                     ≥ ∥y t − y+
+                                               t
+                                                 (z t , v t )∥2 − L2y α2 σ62 ∥xt − xt+1 ∥2 .
+                                      2
+Similarly, we provide a lower bound for ∥v t+1 − v t ∥2 as follows:
+                   1
+∥v t+1 − v t ∥2 ≥ ∥v t − v+   t
+                                (z t+1 )∥2 − ∥v t+1 − v+ t
+                                                           (z t+1 )∥2
+                   2
+                   1
+                ≥ ∥v t − v+   t
+                                (z t+1 )∥2 − µ2 4L2y α2 σ62 ∥xt − xt+1 ∥2 + 4(σ8 + 1)2 ∥y t − y+   t
+                                                                                                     (z t , v t )∥2 +
+                   2
+                   2σ32 ∥z t − z t+1 ∥2 .
+                                        
+                                                                                                            (18)
+                 t
+Recalling that v+   (z t+1 ) = v t + µ(y(z t+1 , v t ) − v t ), the last inequality can be obtained by using
+error bounds (iv) in Lemma 2 and (iii), (iv) in Lemma 4, i.e.,
+          ∥v t+1 − v+
+                    t
+                      (z t+1 )∥2 = µ2 ∥y t+1 − y(z t+1 , v t )∥2
+       ≤ µ2 2∥y t+1 − y(z t , v t )∥2 + 2∥y(z t , v t ) − y(z t+1 , v t )∥2
+                                                                              
+
+       ≤ µ2 4L2y α2 σ62 ∥xt − xt+1 ∥2 + 4(σ8 + 1)2 ∥y t − y+
+                                                           t
+                                                             (z t , v t )∥2 + 2σ32 ∥z t − z t+1 ∥2 .
+                                                                                                  
+
+Substituting (17) and (18) to (16) yields
+  Φ(xt , y t , z t , v t ) − Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+≥ s1 − (12r1 κσ12 + s2 + 2µ(2 − µ)r2 )L2y α2 σ62 ∥xt+1 − xt ∥2 +
+                                                 
+ s                                          
+    2
+      − (12r1 κσ12 + 2µ(2 − µ)r2 )(1 + σ8 )2 ∥y t − y+ t
+                                                         (z t , v t )∥2 +
+   2                                                                               
+                                                       (2 − µ)r2
+  s3 − (µ(2 − µ)r2 + 6r1 κσ12 )σ32 ∥z t − z t+1 ∥2 +                  − 6r1 κσ12 σ52 ∥v t − v+
+                                                                                             t
+                                                                                               (z t+1 )∥2 −
+                                  
+                                                           4µ
+  2r1 κ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                          t
+                                            (z t+1 ))∥2 .
+Recalling that Ly = λLx , we have the following results:
+                                        y         L                  L        r1
+       • As r1 ≥ 2Lx , we have σ1 = r1 −L x
+                                            + 1 ≤ Lxy + 1 = λ + 1 and σ2 = r1 −L x
+                                                                                   ≤ 2. As r2 ≥
+          2Ly , similarly, we find σ3 = r2r1−L
+                                             σ1
+                                               y
+                                                 + σσ21 ≤ r1 (λ+1)
+                                                              Ly
+                                                                                   r2
+                                                                   + 2 and σ5 = r2 −L y
+                                                                                        ≤ 2. With these
+
+
+                                                                24
+                                                                                           αL2
+         bounds and set κ := 2β with 0 < β ≤ min{ 360r1 +5r224r 1
+                                                                          ,          y
+                                                            λ+(2Ly +5r1 )2 384r1 (λ+5)(λ+1)2
+                                                                                             } and
+                                                                  1
+                        2(λ+5)           yαL2
+         0 < µ ≤ min{ 2(λ+5)+L 2 , 64r (λ+5) } we derive that
+                                      2
+                                   y
+
+                         (2 − µ)r2                  r2   r2
+                                   − 6r1 κσ12 σ52 ≥    −    − 48(λ + 1)2 r1 β
+                            4µ                      2µ   4
+                                                                          !
+                                                    r2 1 µ        L2y αµ        r2
+                                                  ≥       − −                 ≥
+                                                    µ 2     4    8(λ + 5)       4µ
+         and
+                                                                             αL2y
+                       µ(2 − µ)r2 + 6r1 κσ12 ≤ 2r2 µ + 12r1 β(λ + 1)2 ≤               .        (19)
+                                                                           16(λ + 5)
+         With the upper bound (19), we can further bound the coefficient of ∥z t+1 − z t ∥2 by
+                   s3 − µ(2 − µ)r2 + 6r1 κσ12 σ32
+                                               
+
+                                                  L2y
+                                                          2
+                                                           r1 (λ + 1)2
+                                                                                          
+                         1   1         1                                       4r1 (λ + 1)
+                 ≥ r1      − −4−           −                           +4+
+                         β   2        2β     16(λ + 5)          L2y                 Ly
+                                                             ! !
+                                                     2
+                   r1 1        9 r1 (λ + 1)        Ly     Ly           r1
+                 ≥         −     +            +        +        β ≥       .
+                    β 2        2        16        20r1     4           5β
+
+       • Let 1c − Lx 2+r1 ≥ 3c
+                             1      1            1
+                                                   . Then, we have 1c ≥ max 34 (Lx + r1 ), 6Ly ,
+                                                                                
+                               and 3c  − Ly ≥ 6c
+                                                  2r + 1
+                                 1
+         which implies that s1 ≥ 6c             1
+                                    and σ6 = r1 −Lc
+                                                   x
+                                                     ≥ 2 + cr11 ≥ 11
+                                                                   4 .
+       • Let α1 − Ly σ62 ≥ 3α
+                            1      1         1
+                                               . Then, we have α1 ≥ max
+                                                                                      3      2
+                              and 3α − Ld ≥ 6α                                          2 Ly σ6 , 6Ld   and
+                                       1
+                     r −L              α +Ld
+         s2 ≥ 6α 1
+                   + 2 2 y . σ8 = r2 −Ly ≤ αr2 2 + λ + 4. With these bounds, if we further assume
+                    √
+         that α1 ≥ 5 λ + 5Ly , we obtain
+                        s2
+                           − 12r1 κσ12 + 2µ(2 − µ)r2 (1 + σ8 )2
+                                                     
+                        2
+                                            αL2y
+                                                                              
+                         1    r2 − Ly                  4           2  4(λ + 5)
+                      ≥     +          −                  + (λ + 5) +
+                        12α      4        8(λ + 5) α2 r22               αr2
+                                                           2
+                         1    Ly         1        (λ + 5)αLy    Ly
+                      ≥     +     −             −             −
+                        12α    4    8(λ + 5)α           8        4
+                                         2
+                         1    (λ + 5)αL  y     1      r2
+                      ≥     −              ≥      ≥
+                        60α        8          90α    15
+         and
+                                                                        1    α3 L4y σ62     2Ly
+                 s1 − (12r1 κσ12 + s2 + 2µ(2 − µ)r2 )L2y α2 σ62 ≥          −             −
+                                                                        6c 8(λ + 5)          3
+                                                                        1    13Ly       2Ly
+                                                                      ≥    −        −
+                                                                        6c   2500         3
+                                                                        1    7Ly        1      r1
+                                                                      ≥    −      ≥         ≥     ,
+                                                                        6c    10       24c     32
+                                               2
+         where the first inequality is due to 3α ≥ Ly σ62 and
+                   1   r2 − Ly                1  r2 + Ly                        1
+            s2 ≤     +         − Ly σ62 − Ld = −         − Ly σ62 − (σ1 + 1)Ly ≤ .
+                   α      2                   α     2                           α
+Putting together all the pieces, we get
+    Φ(xt , y t , z t , v t ) − Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+    r1                          r2                              r1 t                r2 t t+1
+   ≥ ∥xt+1 − xt ∥2 + ∥y t − y+              t
+                                              (z t , v t )∥2 +      ∥z − z t+1 ∥2 +   ∥v (z ) − v t ∥2 −
+    32                          15                              5β                  4µ +
+    4r1 β∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+       t
+                                                      (z t+1 ))∥2 .
+The proof is complete.
+
+
+                                                    25
+F      Proof of Proximal Error Bounds and Dual Error Bounds
+F.1    Proof of Proposition 2 under Assumption 2
+
+Note that h(·, z, v) = maxy∈Y F (·, y, z, v) is (r1 − Lx )-strongly convex. Hence, we have
+                  max h(x(z t+1 , v+
+                                   t
+                                     (z t+1 )), z t+1 , v) − h(x(z t+1 , v(z t+1 )), z t+1 , v(z t+1 ))
+                    v
+               ≥ h(x(z t+1 , v+
+                              t
+                                (z t+1 )), z t+1 , v(z t+1 )) − h(x(z t+1 , v(z t+1 )), z t+1 , v(z t+1 ))            (20)
+                 r1 − Lx
+               ≥         ∥x(z t+1 , v+ t
+                                         (z t+1 )) − x(z t+1 , v(z t+1 ))∥2 .
+                    2
+
+On the other side, by leveraging the KŁ Assumption 2, h(x, z, ·) satisfies the KŁ property with same
+exponent [61, Theorem 5.2]. Thus, we get
+                 max h(x(z t+1 , v+
+                                  t
+                                    (z t+1 )), z t+1 , v) − h(x(z t+1 , v(z t+1 )), z t+1 , v(z t+1 ))
+                   v
+              ≤ max h(x(z t+1 , v+
+                                 t
+                                   (z t+1 )), z t+1 , v) − h(x(z t+1 , v+
+                                                                        t
+                                                                          (z t+1 )), z t+1 , v+
+                                                                                              t
+                                                                                                (z t+1 ))             (21)
+                   v
+             1                                                      1
+         ≤ ∥∇v h(x(z t+1 , v+    t
+                                   (z t+1 )), z t+1 , v+
+                                                       t
+                                                         (z t+1 ))∥ θ ,
+             τ
+where the first inequality is because
+               h(x(z t+1 , v(z t+1 )), z t+1 , v(z t+1 )) = max h(x(z t+1 , v), z t+1 , v)
+                                                                 v
+                                                          ≥ h(x(z t+1 , v+
+                                                                         t
+                                                                           (z t+1 )), z t+1 , v+
+                                                                                               t
+                                                                                                 (z t+1 )).
+                                                                         t
+Next, we further bound the right-hand part. Recalling the definition of v+ (z t+1 ) and with the bound
+(vii) in Lemma 2, we obtain
+                       ∥∇v h(x(z t+1 , v+
+                                        t
+                                          (z t+1 )), z t+1 , v+
+                                                              t
+                                                                (z t+1 ))∥
+                         t
+                  = r2 ∥v+ (z t+1 ) − y(x(z t+1 , v+
+                                                   t
+                                                     (z t+1 )), z t+1 , v+
+                                                                         t
+                                                                           (z t+1 ))∥
+                  = r2 ∥(1 − µ)v t + µy(z t+1 , v t ) − y(z t+1 , v+
+                                                                   t
+                                                                     (z t+1 ))∥
+                                                                                                                      (22)
+                  ≤ r2 (1 − µ)∥v t − y(z t+1 , v t )∥ + r2 ∥y(z t+1 , v t ) − y(z t+1 , v+
+                                                                                         t
+                                                                                           (z t+1 ))∥
+                                      
+                          (1 − µ)           t
+                  ≤ r2            + σ5 ∥v+     (z t+1 ) − v t ∥.
+                             µ
+Combining (20) (21), and (22), we have
+                                                                                               θ1
+                                                             2            r2 (1 − µ)                    t                1
+∥x(z   t+1      t
+             , v+ (z t+1 ))−x(z t+1 , v(z t+1 ))∥2 ≤                                 + r2 σ5          ∥v+ (z t+1 )−v t ∥ θ .
+                                                        (r1 − Lx )τ            µ
+The proof is complete.
+
+F.2    Proof of Proposition 2 under Assumption 3
+
+By the strong convexity of h(·, z, v) = maxy∈Y F (·, y, z, v), we have
+                h(x(z t+1 , v+
+                             t
+                               (z t+1 )), z t+1 , v(z t+1 )) − h(x(z t+1 , v+
+                                                                            t
+                                                                              (z t+1 )), z t+1 , v+
+                                                                                                  t
+                                                                                                    (z t+1 ))
+         ≥ h(x(z t+1 , v+
+                        t
+                          (z t+1 )), z t+1 , v(z t+1 )) − h(x(z t+1 , v(z t+1 )), z t+1 , v(z t+1 ))
+           r1 − Lx
+         ≥         ∥x(z t+1 , v+ t
+                                   (z t+1 )) − x(z t+1 , v(z t+1 ))∥2 .
+                2
+On the other side,
+                h(x(z t+1 , v+
+                             t
+                               (z t+1 )), z t+1 , v(z t+1 )) − h(x(z t+1 , v+
+                                                                            t
+                                                                              (z t+1 )), z t+1 , v+
+                                                                                                  t
+                                                                                                    (z t+1 ))
+             ≤ ⟨∇v h(x(z t+1 , v+
+                                t
+                                  (z t+1 )), z t+1 , v+t
+                                                         (z t+1 )), v(z t+1 ) − v+
+                                                                                 t
+                                                                                   (z t+1 )⟩
+                                             
+                                1−µ                  t
+             ≤ 2 diam(Y)r2             + σ5 ∥v+        (z t+1 ) − v t ∥.
+                                  µ
+
+                                                            26
+Here, the first inequality is because h(x, z, ·) = maxy∈Y f (x, y) − r22 ∥y − ·∥2 is concave [52,
+Theorem 2.26]. The last inequality is from (22) and the fact that ∥v t ∥ ≤ diam(Y), which could
+be derived from mathematical induction. Moreover, v(z) = argmaxv maxy∈Y f (x(y, z, v), y) +
+r1                 2   r2        2
+ 2 ∥x(y, z, v) − z∥ − 2 ∥y − v∥ } should satisfy v(z) = prox f (x(·,z,v),·)+ 21 ∥x(·,z,v)−z∥2 +1Y (·) (z(v))
+                                                                            r
+
+                                                                                   r2
+[52, Theorem 2.26] , which indicates that ∥v(z)∥ ≤ diam(Y). Thus,
+                                                                     
+                                                4r2 diam(Y) 1 − µ        t
+       t+1 t    t+1         t+1
+  ∥x(z , v+ (z )) − x(z , v(z ))∥ ≤  t+1    2
+                                                                  + σ5 ∥v+ (z t+1 ) − v t ∥.
+                                                  r1 − Lx      µ
+
+F.3   Dual Error Bounds
+
+Before presenting the results, we first introduce some useful notation:
+       • xr1 (y, z) := argmin f (x, y) + r21 ∥x − z∥2 .
+       • x∗ (z) := argminx∈X maxy∈Y f (x, y) + r21 ∥x − z∥2 .
+       • y+ (z) := projY (y + α∇y f (xr1 (y, z), y)).
+
+Proposition 3 Suppose that Assumption 2 holds. Then, we have
+                                                                          1
+                               ∥x∗ (z) − x(z, v)∥2 ≤ ω2 ∥v − y(z, v)∥ θ ,
+                    1
+                 2r θ
+where ω2 := τ (r1 −L
+                  2
+                     x)
+                        .
+
+Proof By the strong convexity of ϕ(·, z) = maxy∈Y f (·, y) + r21 ∥ · −z∥2 , we have
+                                 r1                                      r1
+           max f (x(z, v), y) + ∥x(z, v) − z∥2 − max f (x∗ (z), y) + ∥x∗ (z) − z∥2
+            y∈Y                  2                  y∈Y                    2
+           r1 − Lx ∗
+         ≥          ∥x (z) − x(z, v)∥2 .
+               2
+On the other hand, we have
+                              r1                                      r1
+         max f (x(z, v), y) + ∥x(z, v) − z∥2 − max f (x∗ (z), y) + ∥x∗ (z) − z∥2
+         y∈Y                  2                   y∈Y                  2
+                              r1                                         r1        
+     ≤ max f (x(z, v), y) + ∥x(z, v) − z∥2 − f (x(z, v), y(z, v)) + ∥x(z, v) − z∥2
+         y∈Y                  2                                            2
+     = max f (x(z, v), y) − f (x(z, v), y(z, v)).
+          y∈Y
+
+Recall that x(z, v) = argminx∈X maxy∈Y F (x, y, z, v). Then, the first inequality is from the fact
+that
+                              r1                                       r1
+          max f (x∗ (z), y) + ∥x∗ (z) − z∥2 ≥ max min f (x, y) + ∥x − z∥2
+          y∈Y                  2                 y∈Y x∈X               2
+                                                                       r1
+                                               ≥ min f (x, y(z, v)) + ∥x − z∥2
+                                                 x∈X                    2
+                                                                        r1
+                                               = f (x(z, v), y(z, v)) + ∥x(z, v) − z∥2 .
+                                                                         2
+Under Assumption 2, we find that
+                                             1                                                  1
+  max f (x(z, v), y) − f (x(z, v), y(z, v)) ≤ dist(0, −∇y f (x(z, v), y(z, v)) + ∂1Y (y(z, v))) θ
+  y∈Y                                        τ
+                                             1                    1
+                                            ≤ ∥r2 (v − y(z, v))∥ θ ,
+                                             τ
+where the last inequality is due to the first optimality condition of y(z, v) =
+argmaxy∈Y f (x(y, z, v), y) − r22 ∥y − v∥2 .                                                      ⊓
+                                                                                                  ⊔
+
+Proposition 4 Suppose that Assumption 3 holds. Then, we have
+                                ∥x∗ (z) − x(z, v)∥2 ≤ ω3 ∥v − y(z, v)∥,
+where ω3 := 4r1rdiam(Y)
+                1 −Lx
+                        .
+
+
+                                                    27
+Proof We first define ψ(x, y, z)              =     f (x, y) + r21 ∥x − z∥2 and Y (z)        =
+argmaxy∈Y minx∈X ψ(x, y, z) = argmaxy∈Y ψ(xr1 (y, z), y, z). Let y ∗ (z) be an arbitrary
+solution in Y (z). By the strong convexity of ψ(·, y, z) = f (·, y) + r21 ∥ · −z∥2 , we have
+      ψ(x(z, v), y ∗ (z), z) − ψ(x(z, v), y(z, v), z) ≥ ψ(x(z, v), y ∗ (z), z) − ψ(x∗ (z), y ∗ (z), z)
+                                                        r1 − Lx ∗
+                                                      ≥         ∥x (z) − x(z, v)∥2 .
+                                                           2
+Here, the first inequality is beacuse ψ(x∗ (z), y ∗ (z), z) = maxy∈Y ψ(xr1 (y, z), y, z) ≥
+ψ(xr1 (y(z, v), z), y(z, v), z) = ψ(x(z, v), y(z, v), z). On the other hand, by the concavity of
+Ψ(x, ·, z),
+     ψ(x(z, v), y ∗ (z), z) − ψ(x(z, v), y(z, v), z) ≤ ⟨∇y ψ(x(z, v), y(z, v), z), y ∗ (z) − y(z, v)⟩
+                                                     ≤ r1 ∥y(z, v) − v∥∥y ∗ (z) − y(z, v)∥
+                                                     ≤ 2r1 diam(Y)∥y(z, v) − v∥.
+The second inequality is due to ⟨∇y f (x(z, v), y(z, v)) − r1 (y(z, v) − v), y ∗ (z) − y(z, v)⟩ ≤ 0 and
+the last inequality is because both y ∗ (z) and y(z, v) lie in set Y.                                 ⊓
+                                                                                                      ⊔
+
+G     Proof of Theorem 1
+Before presenting the proof of Theorem 1, we first introduce the following lemma.
+
+Lemma 8 Let ϵ ≥ 0. Suppose that
+                ∥x − xt+1 ∥ ∥y t − y+
+                                    t
+                                      (z t , v t )∥ ∥z t − z t+1 ∥ ∥v t − v t+1 ∥
+               t                                                                 
+         max                ,                      ,              ,                 ≤ ϵ.
+                     c               α                    β              µ
+Then, there exists a ρ > 0 such that (xt+1 , y t+1 ) is a ρϵ-GS.
+
+Proof In accordance with definition 1, we just need to evaluate the two terms
+dist(0, ∇x f (xt+1 , y t+1 ) + ∂1X (xt+1 )) and dist(0, −∇y f (xt+1 , y t+1 ) + ∂1Y (y t+1 )). We first
+note that
+                                                                                               
+    t+1              t            t t t t                  1         t            t t t t 2
+  x     = projX (x − c∇x F (x , y , z , v )) = argmin        ∥x − x + c∇x F (x , y , z , v )∥ .
+                                                   x∈X     2
+Its optimality condition yields
+                     0 ∈ xt+1 − xt + c∇x f (xt , y t ) + cr1 (xt − z t ) + ∂1X (xt+1 ),
+which implies that
+1 t
+  x − xt+1 − r1 (xt − z t ) + ∇x f (xt+1 , y t+1 ) − ∇x f (xt , y t ) ∈ ∇x f (xt+1 , y t+1 ) + ∂1X (xt+1 ).
+          
+c
+Then, we are ready to simplify the stationarity measure as follows:
+   dist(0, ∇x f (xt+1 , y t+1 ) + ∂1X (xt+1 ))
+             
+      1
+ ≤      + Lx ∥xt − xt+1 ∥ + r1 ∥xt − z t ∥ + Lx ∥y t − y t+1 ∥
+      c
+                                 
+      1                                            r2
+ ≤      + Lx + r1 + Lx Ly ασ6 ∥xt − xt+1 ∥ + ∥z t − z t+1 ∥ + Lx ∥y t − y+          t
+                                                                                       (z t , v t )∥
+      c                                            β
+   r1 − Lx + r12 − L2x + (2r1 + 1)Lx Ly t                   r2                   Lx t
+ ≤                                          ∥x − xt+1 ∥ + ∥z t − z t+1 ∥ +            ∥y − y+      t
+                                                                                                     (z t , v t )∥.
+                  c(r1 − Lx )                               β                     α
+                                    n t t+1        t  t   t t                  o
+                                               ∥ ∥y −y+ (z ,v )∥ ∥z t −z t+1 ∥
+The last inequality is because max ∥x −x  c     ,      α        ,      β         ≤ ϵ. Similarly, we have
+
+1 t t+1
+  (y −y )−r2 (y t −v t )+∇y f (xt+1 , y t )−∇y f (xt+1 , y t+1 ) ∈ −∇y f (xt+1 , y t+1 )+∂1Y (y t+1 ),
+α
+
+                                                        28
+which can be directly derived from the update of y t+1 . Then, we can simplify the expression
+    dist(0, −∇y f (xt+1 , y t+1 ) + ∂1Y (y t+1 ))
+             
+      1
+ ≤        + Ly ∥y t − y t+1 ∥ + r2 ∥y t − v t ∥
+      α
+                                                                      
+      1                                                   1                                        r2
+ ≤        + Ly + r2 ∥y t − y+     t
+                                     (z t , v t )∥ +         + Ly + r2 Ly ασ6 ∥xt − xt+1 ∥ + ∥v t − v t+1 ∥
+      α                                                   α                                         µ
+   1 + Ly + r2 t           t                     L y (1 +   L y +  r2 )(2r1  + 1)                r2
+ ≤                ∥y − y+    (z t , v t )∥ +                                      ∥xt − xt+1 ∥ + ∥v t − v t+1 ∥.
+          α                                                c(r1 − Lx )                           µ
+                                      n t t+1                t   t   t t               o
+                                                      ∥ ∥y −y+ (z ,v )∥ ∥v t −v t+1 ∥
+The last inequality is due to max ∥x −x          c      ,         α        ,     µ       ≤ ϵ. The proof is complete.
+                                                                                                                 ⊓
+                                                                                                                 ⊔
+Proof of Theorem 1 Firstly, it is easy to check that Φ(x, y, z, v) is lower bounded by F̄ . Let
+                                                                                                
+            r1 t+1      t 2 r2       t    t   t t 2 r1       t     t+1 2 r2    t   t+1       t 2
+ ζ := max      ∥x   − x ∥ , ∥y − y+ (z , v )∥ ,           ∥z − z ∥ ,         ∥v (z ) − v ∥         .
+            32                15                      5β                  4µ +
+Then, we consider the following two cases separately:
+
+        • There exists t ∈ {0, 1, . . . , T − 1} such that
+                                  1
+                                    ζ ≤ 4r1 β∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                                                                t
+                                                                                  (z t+1 ))∥2 .
+                                  2
+        • For any t ∈ {0, 1, . . . , T − 1}, we have
+                                  1
+                                    ζ ≥ 4r1 β∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                                                                t
+                                                                                  (z t+1 ))∥2 .
+                                  2
+We first consider the first case. If the KŁ exponent θ ∈ ( 21 , 1), then from Proposition 2,
+
+                  t                  32r1 µβ
+                ∥v+ (z t+1 ) − v t ∥2 ≤       ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+t
+                                                                                    (z t+1 ))∥2
+                                        r2
+                                     32r1 µβω0 t t+1                 1
+                                   ≤              ∥v+ (z ) − v t ∥ θ .
+                                          r2
+                                                                           θ
+                                                                         2θ−1
+                                            θ
+                t
+Then, we have ∥v+ (z t+1 ) − v t ∥ ≤ ρ1 β 2θ−1 , where ρ1 := 32rr12µω0           . Armed with this, we can
+bound other terms as follows:
+∥xt+1 − xt ∥2          256β
+       2
+                  ≤ 2 ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+          t
+                                                                      (z t+1 ))∥2
+      c                  c
+                       256βω0 t t+1                   1            2θ
+                   ≤        2
+                                 ∥v+ (z ) − v t ∥ θ = ρ2 β 2θ−1 ,
+                           c
+∥y t − y+
+        t
+          (z t , v t )∥2      120r1 β
+                          ≤             ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+ t
+                                                                               (z t+1 ))∥2
+         α2                    r2 α2
+                              120r1 βω0 t t+1                  1            2θ
+                          ≤           2
+                                          ∥v+ (z ) − v t ∥ θ = ρ3 β 2θ−1 ,
+                                 r2 α
+∥z t+1 − z t ∥2                                                                                              1               1
+                  ≤ 40∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+    t
+                                                                 (z t+1 ))∥2 ≤ 40ω0 ∥z+   t
+                                                                                            (v t+1 ) − z t ∥ θ = ρ4 β 2θ−1 ,
+      β2
+                           t
+∥v t+1 − v t ∥2        2∥v+  (z t+1 ) − v t ∥2
+                  ≤                            + 2 4L2y α2 σ62 ∥xt − xt+1 ∥2 + 4(σ8 + 1)2 ∥y t − y+           t
+                                                                                                                (z t , v t )∥2 +
+      µ2                         µ2
+                       2σ32 ∥z t − z t+1 ∥2
+                                            
+
+                      2ρ21 2θ−1
+                            2θ                         2θ                        2θ              4θ−1
+                  ≤       β     + 8L2y α2 σ62 c2 ρ2 β 2θ−1 + 8(σ8 + 1)2 α2 ρ3 β 2θ−1 + 4σ32 ρ3 β 2θ−1
+                      µ2
+                            2θ
+                  ≤ ρ5 β 2θ−1 ,
+
+
+                                                            29
+                            1                           1                 1
+                                                                                       2ρ2
+where ρ2 := 256ω              120r1 ω0 θ                                    2 2 2 2
+                c2 ρ1 , ρ3 := r2 α2 ρ1 , ρ4 := 40ω0 ρ1 and ρ5 := µ2 + 8Ly α σ6 c ρ2 + 8(σ8 +
+                  0 θ                                    θ           1
+
+  2 2         2                                                            t+1 t+1
+1) α ρ3 + 4σ3 ρ3 . According to Lemma 8, there exists a ρ > 0 such that (x , y ) is a ρϵ-GS,
+                  √      θ   √       θ   √      θ     √      1
+where ϵ = max{ ρ2 β 2θ−1 , ρ3 β 2θ−1 , ρ4 β 2θ−1 , ρ5 β 4θ−2 }. For the general concave case, the
+                                                               √    √     √      √     1
+above analysis holds with θ = 1 and (xt+1 , y t+1 ) is a ρ max{ ρ2 β ρ4 β, ρ5 β, ρ3 β 2 }-GS by
+replacing ω0 with ω1 .
+                                                                      1
+One remaining thing is to prove that z t+1 is an O(β 4θ−2 )-OS. By the dual error bounds in Proposition
+3 and error bounds in Lemmas 2 and 4, we have
+          ∥z t+1 − x∗ (z t+1 )∥
+       ≤ ∥z t+1 − z t ∥ + ∥z t − xt+1 ∥ + ∥xt+1 − x(y t , z t , v t )∥ + ∥x(y t , z t , v t ) − x(z t , v t )∥ +
+          ∥x(z t , v t ) − x(z t+1 , v t )∥ + ∥x(z t+1 , v t ) − x∗ (z t+1 )∥
+                                                ∥z t − z t+1 ∥
+       ≤ (1 + σ2 )∥z t+1 − z t ∥ +                             + σ6 ∥xt − xt+1 ∥ + σ1 σ8 ∥y t − y+
+                                                                                                 t
+                                                                                                   (z t , v t )∥ +
+                                                      β
+                                           1
+         ω2 ∥v t − y(z t+1 , v t )∥ 2θ
+                  √      4θ−1        √ 1      √          √         θ              1
+       ≤ (1 + σ2 ) ρ4 β 4θ−2 + ρ4 β 4θ−2 + (σ6 ρ2 + σ1 σ8 ρ3 ) β 2θ−1 + ω2 ρ1 β 4θ−2
+                   1
+       = O(β 4θ−2 ).                                                                                                 (23)
+
+Now, we consider the second case. Since
+       Φ(xt , y t , z t , v t ) − Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+       r1                          r2                               r1                   r2 t t+1
+      ≥ ∥xt+1 − xt ∥2 + ∥y t − y+              t
+                                                 (z t , v t )∥2 +      ∥z t − z t+1 ∥2 +   ∥v (z ) − v t ∥2
+       64                          30                              10β                   8µ +
+holds for t ∈ {0, 1, . . . , T − 1} and Φ(x, y, z, v) ≥ F̄ , we know that
+      Φ(x0 , y 0 , z 0 , v 0 ) − F̄
+      T −1
+      X  r1 t+1              r2                           r1                          r2 t t+1
+  ≥         ∥x      − xt ∥2 + ∥y t − y+
+                                      t
+                                        (z t , v t )∥2 +      ∥z t − z t+1 ∥2 +          ∥v (z ) − v t ∥2
+         64                  30                          10β                          8µ +
+    T =0
+                                                           ∥y t − y+ t
+                                                                       (z t , v t )∥2
+           2
+             r1 c r2 α2 r1 r2 µ
+                                  t+1
+                                              − xt ∥ 2
+                                                                                      
+                                     ∥x
+  ≥ T min         ,       , ,                           +                                +
+              64     30 10 8                c2                        α2
+             r1 c r2 α2 r1 r2 µ                              t
+                                                                (z t+1 ) − v t ∥2
+                                 t
+                                     ∥z − z t+1 ∥2
+           2
+                                                          ∥v+
+                                                                                    
+    T min         ,       , ,                           +                              .
+              64     30 10 8                 β                      µ2
+Since Φ(x, y, z, v) ≥ F̄ , there exists a t ∈ {0, 1, . . . , T − 1} such that
+                   ∥x − xt+1 ∥2 ∥y t − y+      t
+                                                 (z t , v t )∥2 ∥z t − z t+1 ∥2 ∥v t − v+
+                                                                                        t
+                                                                                          (z t+1 )∥2
+                  t                                                                                 
+           max                          ,                      ,               ,
+                           c2                   α2                    β                 µ2
+               Φ(x0 , y 0 , z 0 , v 0 ) − F̄       η
+        ≤          n                         o =: .
+           T min     r1 c2 r2 α2 r1 r2 µ
+                           ,        , ,           T
+                            64        30       10   8
+
+Note that
+                       t
+∥v t+1 − v t ∥2    2∥v+  (z t+1 ) − v t ∥2
+                ≤                          + 2 4L2y α2 σ62 ∥xt − xt+1 ∥2 + 4(σ8 + 1)2 ∥y t − y+
+                                                                                              t
+                                                                                                (z t , v t )∥2 +
+      µ2                     µ2
+                                                                                          
+                      2    t     t+1 2
+                                         η 2 + 8L2y α2 σ62 c2 + 8(σ8 + 1)2 α2 + 4σ32 β        ρ6
+                   2σ3 ∥z − z ∥ ≤                                                           ≤ ,
+                                                                   T                            T
+                           2 2 2 2               2 2          2
+                                                                
+where ρ6 = η 2 + 8Ly α σ6 c + 8(σ8 + 1) α + 4σ3 . Thus, we know there exists a ρ > 0
+                                                    q
+                                                        ρ6
+such that (xt+1 , y t+1 ) is a ρϵ-GS, where ϵ =         T β . Similar argument as (23) shows that z
+                                                                                                         t+1
+
+                                                                              2θ−1
+is an O( √T1 β )-OS. Moreover, if we choose β ≤ O(T − 2θ ) when the KŁ exponent θ ∈ ( 21 , 1)
+                       1
+and β = O(T − 2 ) for general concave case, the two cases coincide. We conclude that under KŁ
+
+
+                                                                 30
+                                          1                                    1
+assumption, (xt+1 , y t+1 ) is an O(T − 4θ )-GS and z t+1 is an O(T − 4θ )-OS. When the dual function
+                                        1                            1
+is concave, (xt+1 , y t+1 ) is an O(T − 4 )-GS and z t+1 is an O(T − 4 )-OS.
+Next, suppose that the KŁ exponent θ ∈ (0, 12 ]. From Proposition 2, we obtain
+                                                                                       1
+     ∥x(z t+1 , v(z t+1 )) − x(z t+1 , v+
+                                        t
+                                          (z t+1 ))∥2 ≤ ω0 ∥v+
+                                                             t
+                                                               (z t+1 ) − v t ∥ θ
+                                                                              1
+                                                                                  −2
+                                                                                                                 (24)
+                                                                                         t
+                                                      ≤ ω0 (2 diam(Y)) θ               ∥v+ (z t+1 ) − v t ∥2 .
+                              t
+The last inequality is from ∥v+ (z t+1 ) − v t ∥ = β∥y(z t+1 , v t ) − v t ∥ ≤ 2 diam(Y) since ∥v t ∥ ≤
+diam(Y). Armed with the homogeneous proximal error bound (24), we have
+
+     Φ(xt , y t , z t , v t ) − Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+     r1                          r2                              r1 t               r2 t t+1
+    ≥ ∥xt+1 − xt ∥2 + ∥y t − y+              t
+                                               (z t , v t )∥2 +     ∥z − z t+1 ∥2 +   ∥v (z ) − v t ∥2 −
+     32                          15                              5β                 4µ +
+                              1
+                              t   −2
+     4r1 βω0 (2 diam(Y)) θ ∥v+   (z t+1 ) − v t ∥2
+     r1                  r2                             r1 t
+    ≥ ∥xt+1 − xt ∥2 + ∥y t − y+    t
+                                     (z t , v t )∥2 +      ∥z − z t+1 ∥2 +
+     32                  15                            5β
+                                     
+        r2                       1
+                                 θ −2          t
+           − 4r1 βω0 (2 diam(Y))           ∥v+   (z t+1 ) − v t ∥2
+        4µ
+     r1                  r2                             r1 t                r2 t t+1
+    ≥ ∥xt+1 − xt ∥2 + ∥y t − y+    t
+                                     (z t , v t )∥2 +      ∥z − z t+1 ∥2 + + ∥v+ (z ) − v t ∥2 ,
+     32                  15                            5β                   8µ
+                                                           r2
+where the last inequality is because β ≤                            1      . The rest of the proof is similar to
+                                               32r1 µω0 (2 diam(Y)) θ −2
+                                                                                                           1
+that in the second case when θ ∈ ( 21 , 1), and we conclude that (xt+1 , y t+1 ) is a O(T − 2 )-GS and
+                  1
+z t+1 is an O(T − 2 )-OS.
+
+
+H    Convergence Anaylsis for (Non)convex-Nonconcave Problems
+
+Similar convergence results for (non)convex-nonconcave problems can be established with the
+symmetric property of our Lyapunov function. Specifically, we can derive the following Proposition
+5 by doing an easy transformation of (x, z, r1 , c, β,x ) to (y, v, r2 , α, µ, Ly ):
+
+Proposition 5 (Basic descent estimate) Suppose that Assumption 1 holds and r1 ≥ 2L, r2 ≥ 2λL
+with the parameters
+                                                                              
+                              4        1                      2      1       1
+          0 < α ≤ min                ,      , 0 < c ≤ min         ,    , √
+                         3(λL + r2 ) 6L                     3Lσ ′2 6Lh 5 λ + 5L
+                                                                 cL2
+                                                                            
+                                      24r2
+          0 < µ ≤ min                                 ,                        ,
+                         360r2 + 5r22 λ + (2L + 5r2 )2 384r2 (λ + 5)(λ + 1)2
+                                               cL2
+                                                     
+                           2(λ + 5)
+          0 < β ≤ min                   ,               .
+                         2(λ + 5) + L2 64r1 (λ + 5)
+Then, for any t ≥ 0,
+              r2 t                             r1                     r2 t                r1 t t+1
+Ψt − Ψt+1 ≥        ∥x − xt+ (z t , v t )∥2 + ∥y t − y t+1 ∥2 +            ∥v − v t+1 ∥2 +   ∥z (v ) − z t ∥2
+              32                               15                     5µ                  4β +
+               − 4r2 µ∥y(z(v t+1 ), v t+1 ) − y(z+    t
+                                                        (v t+1 ), v t+1 )∥2 ,
+                                                     
+              2αr2 +1
+where σ ′ := α(r 2 −λL)
+                        and L h    :=        L
+                                          r2 −λL  + 2   L + r1 . Moreover, we set x+ (z, v) := projX (z +
+c∇x F (x, y(x, z, v), z, v)) and z+ (v) := z + µ(x(y(z, v), z, v) − z) with the following definitions:
+(i) y(z, v) := argminy∈Y maxx∈X F (x, y, z, v), (ii) z(v) := argminz∈Rn P (z, v).
+
+To handle the negative term in the basic decrease estimate (Proposition 5), we would impose the
+following assumptions on primal function:
+
+
+                                                      31
+Assumption 4 (KŁ property for primal function) For any fixed point x ∈ X , z ∈ Rn , and
+v ∈ Rd , the problem minx∈X F (x, y, z, v) has a nonempty solution set and a finite optimal value.
+Moreover, there exist τ1 > 0, θ1 ∈ (0, 1), and δ1 > 0, such that
+                                             θ1
+                                       ′            1
+                  f (x, y) − min  f (x   , y)     ≤    dist(0, ∇x f (x, y) + ∂1X (y))
+                              ′
+                             x ∈X                   τ1
+holds for any y ∈ Y, z ∈ Rn , and v ∈ Rd .
+
+Assumption 5 (Convexity of the primal function) For any fixed point y ∈ Y, f (·, y) is convex.
+
+Proposition 6 (Proximal error bound) Under the setting of Proposition 5 with Assumption 4 or 5,
+for any z ∈ Rn , v ∈ Rd , we have
+(i) KŁ exponent θ ∈ (0, 1):
+                                                                                              1
+                      t
+                  ∥y(z+ (v t+1 ), v t+1 ) − y(z(v t+1 ), v t+1 )∥2 ≤ ω2 ∥z+
+                                                                          t
+                                                                            (v t+1 ) − z t ∥ θ1 ;
+(ii) Convex:
+                       t
+                ∥y(z+    (v t+1 ), v t+1 ) − y(z(v t+1 ), v t+1 )∥2 ≤ ω3 ∥z+ t
+                                                                               (v t+1 ) − z t ∥,
+                                                  θ1
+                                             r12
+                                                                                            
+                 2          r1 (1−β)                1              4r1 diam(X ) 1−β
+where ω2 := (r2 −L y )τ1        β     +   r1 −Lx      and ω  3 :=     r2 −Ly        β   + σ 2    . Here, diam(X )
+denotes the diameter of the set X .
+
+Equipped with these results, we could also derive similar complexity results for (non)convex-
+nonconcave minimax problems as Theorem 1.
+
+I   Proof of Theorem 2
+In general, analyzing the local convergence rate of sequences could be challenging. Fortunately,
+when θ ∈ (0, 12 ], the homogeneous sufficient descent property holds as follows:
+     Φ(xt , y t , z t , v t ) − Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+     r1                          r2                              r1 t               6r2 t t+1
+    ≥ ∥xt+1 − xt ∥2 + ∥y t − y+              t
+                                               (z t , v t )∥2 +     ∥z − z t+1 ∥2 +    ∥v (z ) − v t ∥2 .
+     40                          20                              4β                 25µ +
+Consequently, we can use the unified analysis framework in [3]. Next, we prove the “Safeguard”
+property as required there.
+
+Proposition 7 (“Safeguard” property) There exists a series of parameters ν1 , ν2 , ν3 , ν4 > 0 such
+that for all t ∈ {0, 1, . . . , T − 1}, the following holds:
+             dist(0, ∂Φ(xt+1 , y t+1 , z t+1 , v t+1 ))
+         ≤ ν1 ∥xt − xt+1 ∥ + ν2 ∥y t − y+
+                                        t
+                                          (z t , v t )∥ + ν3 ∥v t − v+
+                                                                     t
+                                                                       (z t+1 )∥ + ν4 ∥z t − z t+1 ∥.
+
+Proof We observe from the update of xt+1 = argminx∈X 21 ∥x − (xt − c∇x F (xt , y t , z t , v t ))∥2 and
+y t+1 = argminy∈Y 12 ∥y − (y t + α∇y F (xt+1 , y t , z t , v t ))∥2 that
+                         0 ∈ xt+1 − xt + c∇x F (xt , y t , z t , v t ) + ∂1X (xt+1 ),
+                                                                                                            (25)
+                         0 ∈ y t+1 − y t − α∇y F (xt+1 , y t , z t , v t ) + ∂1Y (y t+1 ).
+Moreover, we have
+               ∂Φ(xt+1 , y t+1 , z t+1 , v t+1 )
+           = {∇x F (xt+1 , y t+1 , z t+1 , v t+1 ) + ∂1X (xt+1 )}×
+               {∇y F (xt+1 , y t+1 , z t+1 , v t+1 ) − 2∇y d(y t+1 , z t+1 , v t+1 ) + ∂1Y (y t+1 )}×
+               {∇z F (xt+1 , y t+1 , z t+1 , v t+1 ) − 2∇z d(y t+1 , z t+1 , v t+1 ) + 2∇z q(z t+1 )}×
+               {∇v F (xt+1 , y t+1 , z t+1 , v t+1 ) − 2∇v d(y t+1 , z t+1 , v t+1 )}.
+
+                                                          32
+This, together with (25), gives
+    dist(0, ∂Φ(xt+1 , y t+1 , z t+1 , v t+1 ))
+        xt − xt+1
+≤                   − ∇x F (xt , y t , z t , v t ) + ∇x F (xt+1 , y t+1 , z t+1 , v t+1 ) +
+             c
+        y t − y t+1
+                    + ∇y F (xt+1 , y t , z t , v t ) + ∇y F (xt+1 , y t+1 , z t+1 , v t+1 ) − 2∇y d(y t+1 , z t+1 , v t+1 ) +
+             α
+    ∥r1 (z t+1 − xt+1 ) − 2r1 (z t+1 − x(y t+1 , z t+1 , v t+1 )) + 2r1 (z t+1 − x(z t+1 , v(z t+1 )))∥+
+    ∥r2 (y t+1 − v t+1 )∥.
+                                                                                                       (26)
+Under Assumption 1 and utilizing the error bounds in Lemmas 2 and 4, we can simplify (26). When
+z t reaches the local region that satisfies β∥x(z t , v t+1 ) − z t ∥ ≤ 1, we can show that the right-hand
+side is actually upper bounded by the linear combination of the desired four terms:
+  dist(0, ∂Φ(xt+1 , y t+1 , z t+1 , v t+1 ))
+                                                                   
+    1                  t       t+1           t t+1 t t+1   1
+≤     + Lx + r1 ∥x − x ∥ + Lx ∥y − y ∥ + r1 ∥z − z ∥ +       + Ly + r2 ∥y t − y t+1 ∥+
+    c                                                      α
+    2Lx ∥xt+1 − x(y t+1 , z t+1 , v t+1 )∥ + r2 ∥v t − v t+1 ∥ + r1 ∥z t+1 − xt+1 ∥+
+    2r1 ∥x(y t+1 , z t+1 , v t+1 ) − x(z t+1 , v(z t+1 ))∥ + r2 ∥y t+1 − v t+1 ∥
+≤ ν1 ∥xt − xt+1 ∥ + ν2 ∥y t − y+
+                               t
+                                 (z t , v t )∥ + ν3 ∥z t − z+
+                                                            t
+                                                              (v t+1 )∥ + ν4 ∥v t − v t+1 ∥.
+Here, ν1 = 1c + Lx + r1 + 2Lx σ6 + 2r1 σ1 Ly ασ6 + (Lx + α1 + Ly + 2r2 + 2Lx σ1 )Ly ασ6 ,
+ν2 = Lx + α1 + Ly + r2 + 2Lx σ1 + r1 (2σ1 + 1)(σ8 + 1), ν3 = rβ1 + 2Lx σ2 + 2r1 σ1 σ3 + r2 σ3 , and
+                            √
+ν4 = rµ2 + 2r1 σ1 σ5 + 2r1 ω1 . Moreover, since f (·, y) and f (x, ·) is semi-algebraic [10, Theorem
+3], using results in [10, Example 2], we find that Φ(x, y, z, v) = F (x, y, z, v) − 2d(y, z, v) + 2q(z)
+is also semi-algebraic in x, y, z, v. Based on Assumption 1, Φ(x, y, z, v) is continuous in x, y, z, v.
+Building on the unified convergence analysis framework in [4], we can conclude that {(xt , y t , z t , v t )}
+converges to one stationary point (x∗ , y ∗ , z ∗ , v ∗ ). On top of Lemma 8 and lim ∥xt − xt+1 ∥ =
+                                                                                                 t→∞
+0, lim ∥y t − y t+1 ∥ = 0, we have {(xt , y t )} actually converges to a GS. For z t , we have
+    t→∞
+
+        ∥z t − x∗ (z t )∥
+    ≤ ∥z t − xt+1 ∥ + ∥xt+1 − x(y t , z t , v t )∥ + ∥x(y t , z t , v t ) − x(z t , v t )∥ + ∥x(z t , v t ) − x∗ (z t )∥
+      ∥z t − z t+1 ∥
+    ≤                + σ6 ∥xt − xt+1 ∥ + σ1 σ8 ∥y t − y+
+                                                       t
+                                                         (z t , v t )∥ + ω2 ∥v t − y(z t , v t )∥
+            β
+                                                                                               (z t+1 )∥
+                                                                                  t         t
+      ∥z t − z t+1 ∥                                                               ∥v − v+
+    ≤                + σ6 ∥xt − xt+1 ∥ + σ1 σ8 ∥y t − y+
+                                                       t
+                                                         (z t , v t )∥ + ω2                              +
+            β                                                                                µ
+      σ3 ∥z t − z t+1 ∥ + 2Ly ασ6 ∥xt+1 − xt ∥ + 2(σ8 + 1)∥y+       t
+                                                                      (z t , v t ) − y t ∥ .
+                                                                                          
+
+Since lim ∥z t − z t+1 ∥ = 0, lim ∥xt − xt+1 ∥ = 0, lim ∥y t − y+
+                                                                t
+                                                                  (z t , v t )∥ = 0, lim ∥v t −
+          t→∞                           t→∞                            t→∞                                   t→∞
+ t
+v+ (z t+1 )∥ = 0, we conclude {z t } convergs to an OS.                                                                    ⊓
+                                                                                                                           ⊔
+
+J       Relationship Between Different Notions of Stationary Points
+In this section, we illustrate the quantitative relationship among several notions of stationary measure.
+Definition 2 The point (x, y) ∈ X × Y is said to be an
+          • ϵ-optimization game stationary point (OS) if
+                                            ∥ prox maxy∈Y f (·,y)         (x) − x∥ ≤ ϵ;
+                                                           r1       +1X
+
+
+          • ϵ-game stationary point (GS) if
+                       dist(0, ∇x f (x, y) + ∂1X (x)) ≤ ϵ, dist(0, −∇y f (x, y) + ∂1Y (y)) ≤ ϵ.
+
+
+                                                            33
+Recalling that x∗ (z)      =    argminx∈X maxy∈Y f (x, y) + r21 ∥x − z∥2 , we have
+∥ prox maxy∈Y f (·,y) (x) − x∥ = ∥x∗ (x) − x∥. With Proposition 3, we are ready to prove
+            r1     +1X
+the relationship between OS and GS.
+
+Proposition 8 Suppose that Assumption 2 holds. If (x, y) ∈ X × Y is a ϵ-GS, then it is a
+           1
+O(ϵmin{1, 2θ } )-OS.
+
+Building on the proposition 3, we have
+            ∥x∗ (x) − x∥ ≤ ∥x∗ (x) − x(x, y)∥ + ∥x(x, y) − x∥
+                                               1
+                          ≤ ω2 ∥y − y(x, y)∥ 2θ + ∥x(x, y) − x∥                                   (27)
+                                                1
+                          ≤ ω2 ∥y − y(x, y)∥   2θ   + ∥x(y, x, v) − x∥ + σ1 ∥y − y(x, y)∥.
+By the nonexpansiveness of projection operator and error bounds in Lemmas 3 and 4, we can further
+bound ∥y − y(z, v)∥ as follows:
+  ∥y − y(z, v)∥ ≤ σ8 ∥y − y+ (z, v)∥
+= σ8 ∥y − projY (y + α∇y F (x(y, z, v), y, z, v))∥
+≤ σ8 ∥y − projY (y + α∇y F (x, y, z, v))∥ +
+  σ8 ∥ projY (y + α∇y F (x, y, z, v)) − projY (y + α∇y F (x(y, z, v), y, z, v))∥
+≤ σ8 ∥y − projY (y + α∇y F (x, y, z, v))∥ + Ly ασ8 ∥x − x(y, z, v)∥
+≤ σ8 ∥y − y(x, z, v)∥ + σ8 ∥y(x, z, v) − projY (y + α∇y F (x, y, z, v))∥ + Ly ασ8 ∥x − x(y, z, v)∥
+≤ σ8 ∥y − y(x, z, v)∥ + σ8 (1 + αLy + αr2 ) ∥y(x, z, v) − y∥ + Ly ασ8 ∥x − x(y, z, v)∥
+≤ Ly ασ8 ∥x − x(y, z, v)∥ + (2 + αLy + αr2 ) σ8 ∥y − y(x, z, v)∥.
+Plugging this bound into (27), we get
+  ∥x∗ (x) − x∥ ≤ σ8 σ1 (2 + αLy + αr2 ) ∥y − y(x, x, y)∥ + (Ly ασ8 σ1 + 1) ∥x − x(y, x, y)∥+
+                                                                                             1
+                   ω2 (Ly ασ8 ∥x − x(y, x, y)∥ + (2 + αLy + αr2 ) σ8 ∥y − y(x, x, y)∥) 2θ .
+Next, we will explore the relationship between ∥x − x(y, x, v)∥ and dist(0, ∇x f (x, y) + ∂1X (x)).
+Let x+ (y, x, v) := projX (x − c∇x F (x, y, x, v)). Then, from the primal error bound (see [49]), we
+know that
+                                           cLx + cr1 + 1
+                       ∥x − x(y, x, v)∥ ≤                   ∥x − x+ (y, x, v)∥.
+                                             cr1 − cLx
+Moreover, since ∇x F (x, y, x, v) = ∇x f (x, y), it follows from [39, Lemma 4.1] that
+                                    cLx + cr1 + 1
+                 ∥x − x(y, x, v)∥ ≤               ∥x − x+ (y, x, v)∥
+                                      cr1 − cLx
+                                    cLx + cr1 + 1
+                                  =               ∥x − projX (x − c∇x f (x, y))∥
+                                      cr1 − cLx
+                                    cLx + cr1 + 1
+                                  ≤               dist(0, ∇x f (x, y) + ∂1X (x)).
+                                       r1 − Lx
+A similar analysis can be applied to derive the bounds for ∥y − y(x, z, y)∥. Thus, if (x, y) is a ϵ-GS,
+                         1
+then it is an O(ϵmin{1, 2θ } )-OS.
+
+K Details about Examples in Section 4.3 and Behaviors of Wrong Selection of
+  Smoothing Sides in S-GDA
+This section will check all the regularity conditions for the examples mentioned in Section 4.3. The
+violation of the global KŁ condition can be easily vertified by plotting the figures for these exam-
+ples. Therefore, we mainly discuss whether they satisfy “weak MVI” and “α-interaction dominant”
+conditions, which are two representative classes of conditions in the nonconvex-nonconcave setting.
+Moreover, we will also give an example showing the slow convergence caused by the wrong selection
+of S-GDA.
+
+
+                                                    34
+K.1   Proof of Proposition for “Forsaken” Example
+
+This subsection considers the “Forsaken” example in [32, Example 5.2] on the constraint sets
+X = Y = {z : −1.5 ≤ z ≤ 1.5}. In [50], it is vertified that the “Forsaken” example violates “weak
+                                1
+MVI” condition with ρ < − 2L      . Therefore, we only consider the α-interaction dominant condition
+here. By a simple calculation, we get ∇2xx f (x, y) = 21 − 6x2 + 5x4 , ∇2xy f (x, y) = ∇2yx f (x, y) = 1,
+and ∇2yy f (x, y) = − 12 + 6y 2 − 5y 4 . Armed with these, α can be found globally by minimizing the
+following:
+                     ∇2xx f (x, y) + ∇2xy f (x, y)(η1 − ∇2yy f (x, y))−1 ∇2yx f (x, y)
+                                                                −1
+                     1        2       4          1      2      4
+                   = − 6x + 5x + η + − 6y + 5y                       .
+                     2                           2
+It is less than zero when [x; y] = [1; 0]. That is, α < 0 in the constraint set X , which means the
+α-interaction dominant condition is violated for the primal variable x. Similar proof could be adapted
+for the dual variable. This rules out the convergence guarantees of damped PPM, which is validated
+in Figure 4.
+
+K.2   Proof of Proposition for “Bilinearly-coupled Minimax” Example
+
+This “Bilinearly-coupled Minimax” example is mentioned as a representative example where α is
+in the interaction moderate regime [29]. Experiments also validate that the solution path will be
+globally trapped into a limit cycle (see Figure 4). For this reason, we only check the “weak MVI”
+condition. In this example, X = Y = {z : −4 ≤ z ≤ 4}, G(u) = [∇x f (x, y); −∇y f (x, y)] =
+[4x3 − 20x + 10y; 4y 3 − 20y − 10x], and u⋆ = [0; 0]. Then, ρ can be found by globally minimizing
+                    ⋆
+ρ(u) := ⟨G(u),u−u
+            ∥G(u)∥2
+                      ⟩
+                        for all u ∈ X × Y. Notice that
+
+                   ⟨G(u), u − u⋆ ⟩            x4 + y 4 − 5x2 − 5y 2
+                                   =                                        .
+                     ∥G(u)∥2         (2x3 − 10x + 5y)2 + (2y 3 − 10y − 5x)2
+                              ⋆
+We have ρ(u) = ⟨G(u),u−u
+                    ∥G(u)∥2
+                            ⟩
+                              = − 894
+                                        when u = [x; y] = [0; 1], which implies that ρ < − 89  4
+                                                                                                 .
+                                      4        1       1
+Moreover, we find L = 172, so ρ < − 89 < − 344 = − 2L . We conclude that this example does not
+satisfy the “weak MVI” condition and the limit cycle phenomenon is actually observed in Figure 4.
+
+K.3   Proof of Proposition for “Sixth-order polynomial” Example
+
+We demonstrate that this example violates both the ’weak MVI’ and ’α-interaction’ conditions. To
+provide evidence of this violation, we follow the same approach used to prove violations in Sections
+K.1 and K.2 and present counter-examples. On the one hand, we found that ρ ≤ ρ(û) = −0.0795 <
+               1
+−0.0368 = − 2L   with û = [x; y] = [−1; 0.5], which implies the violation of “weak MVI” condition.
+On the other hand, we have
+
+  ∇2xx f (x, y) + ∇2xy f (x, y)(η1 − ∇2yy f (x, y))−1 ∇2yx f (x, y)
+                                                                      [x;y]=[0;1]
+= (21609 exp(−1/50))/(625(η + (77061 ∗ exp(−1/100))/25000)) − (4989 exp(−1/100))/500.
+It is less than zero when η ≥ L, which indicates the violation of the α-interaction condition.
+
+K.4   Proof of Proposition for “PolarGame” Example
+
+In this subsection, we check the two conditions for the “PolarGame” example. Firstly, we have
+                                        1
+ρ ≤ ρ(û) = −0.3722 < −0.0039 = − 2L       with û = [0.8; 0]. Thus, it does not satisfy the “weak
+MVI” condition. Next, consider the following at [x; y] = [0.8; 0]:
+
+               ∇2xx f (x, y) + ∇2xy f (x, y)(η1 − ∇2yy f (x, y))−1 ∇2yx f (x, y)
+                                                                                    [x;y]=[0.8;0]
+             = 1/(η − 279/625) − 779/125.
+It is less than zero when η ≥ L. Thus, the “PolarGame” violates the α-interaction condition.
+
+
+                                                   35
+      Figure 5: Converegnce behavior of DS-GDA and different smoothing sides for S-GDA.
+
+
+K.5   Wrong Smoothing Side of S-GDA
+
+For S-GDA, we show that if we choose the wrong side, it will result in a slow convergence. To
+validate this, we conduct a new experiment for the KL-NC problem
+                                                               4y 3  y4
+                      min max f (x, y) = 2x2 − y 2 + 4xy 6 +        − ,
+                      x∈X y∈Y                                   3    4
+where X = Y = {z : −1 ≤ z ≤ 1}. With a wrong smoothing side, S-GDA (with primal smoothing)
+leads to a slower convergence compared with dual smoothing (see Figure 5).
+
+
+
+
+                                             36
+

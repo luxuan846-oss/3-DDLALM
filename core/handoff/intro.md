@@ -1,6 +1,6 @@
 # 引言修订交接（2026-11-29 整合：本对话及其子对话）
 
-**已并入 `core/PROJECT_STATUS.md` §4.5 引言条目与 `core/定位.md`，以那里为准；本文件留档。**
+**已定口径已并入 `core/PROJECT_STATUS.md` §4.5 引言条目与 `core/定位.md`，以那里为准；本文件保留第 4 节待办，待办清完后移到 `memory/archive/handoff/`。**
 
 覆盖本对话「Intro：中心问题、标题、摘要与模型公式」及其子对话：alm-reg-survey（调研，已结束）、intro-5edits（写入与审查，已结束）、table1-redesign（表 1，进行中）。所有改动未 commit。
 
@@ -30,7 +30,7 @@
 ## 3. 资料位置
 
 - 调研：`memory/notes/project/alm-regularization-survey-20261128.md`（对比表、cannot-claim 清单、推荐引用）；`memory/notes/project/novelty-eps52-20261128.md`（\(\epsilon^{-5/2}\) 查新与 Codex 报告）；`memory/notes/project/fast-lralm-positioning-20261128.md`（卖点口径）。
-- 草稿与提示词：本文件夹 `intro-drafts/`（均为过程稿，不再使用）。
+- 草稿与提示词：`~/Library/Application Support/Claude/side-session-notes/local_b0885a45-dd69-4449-9e11-f125b12044b0/intro-drafts/`（均为过程稿，不再使用）。
 
 ## 4. 待办
 

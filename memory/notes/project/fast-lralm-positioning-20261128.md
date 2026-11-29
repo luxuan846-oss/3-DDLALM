@@ -55,4 +55,4 @@
 
 ## 引言措辞（11-28 老大定）
 
-- 引言 Q1 前写 "we introduce the regularized augmented Lagrangian"，不称 novel（11-29 磁盘定稿，见 `intro-handoff-20261129.md`）。
+- 引言 Q1 前写 "we introduce the regularized augmented Lagrangian"，不称 novel（11-29 磁盘定稿，见 `core/handoff/intro.md`）。
