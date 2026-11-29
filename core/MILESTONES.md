@@ -74,3 +74,6 @@
 ## 2026-11-29
 
 - [决策] 全文口径统一与精简定稿（依据 `core/定位.md`）：摘要精简至约 210 词并对齐 `across constant center-update rules` 与 $\Theta(\epsilon^{-1})$ 对偶正则；(Q1) 与 §3 答案段统一为 `improve on`；Algorithm 1 展开为与 Algorithm 2 一致的可执行形式，全稿 9 处 `eq:splalm-updates` 迁移为 `Algorithm~\ref{alg:lralm}`；正文 13 处与附录 B 1 处引用定位号清理并合并未合并引用（附录 C 15 处保留）；§3.1 过渡段与 Definition 3.1、§4 Table 2、Step 2–3 过渡及 Remark 4.1 压缩，Remark 4.2 重组为三条；§5 补充 $\sigma_{\min}$ 对 Jacobian $J_{\mathcal{A}}(\mathbf{x})=\mathbf{B}$ 正则性的说明（纠正提升约束 LICQ 常数恒 $\ge 1$ 的误差）并放低目标值结论；Conclusion 按 MOSSP 风格重写为两段精简版；去掉 `main.tex` 的 `draft` 模式｜来源：本次全稿呼应与定稿会话｜影响：全文
+- [结果] 附录 B 结构核查完成（只读）：四个分支覆盖 $[0,1]^2$，问题类成员关系与 $\mathcal{S}_0$ 论证齐全，$c_1$ 与 $c_2$ 只依赖 $(\gamma,\eta,\tau,\Delta)$，无缺失标签；逐行代数未验算，表述小问题与待决事项见 `core/handoff/appB-lowerbound.md`｜来源：本次对话「附录 B 结构图」
+- [判断] rotation 分支可仿 radial 从旋转特征模出发（$\mathbf{u}^0=\mathbf{u}_c+\mathbf{v}$ 属于 $\mathcal{S}_0$），删去谱分解 (ii)(iii) 与暂态证明 A L838–941；$\beta=0$ 仍需 Huber，代价是第一个下界失去零初值｜依据：两分支 $b^2$、$a$ 公式相同，radial 的 $\mathbb{T}\mathbf{v}=\zeta\mathbf{v}$ 验证对任意 $\nu\in(0,4)$ 成立｜验证：投稿后若改写，逐行核对 $b\ge7\epsilon$ 与残差下界在特征模初值下仍成立
+- [决策] 交接按主题写入 `core/handoff/{主题}.md`，同主题覆盖、不按对话新建，结论并入且待办清完后移到 `memory/archive/handoff/`；已写入项目 `AGENTS.md`、`research-workflow.md` 与 `/paper-wrap` 第 0 步｜来源：本次对话｜影响：工作流
